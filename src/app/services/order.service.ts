@@ -1,9 +1,9 @@
+import { LeadService } from './lead.service';
 import { Injectable, inject } from '@angular/core';
 import {
   Firestore,
   collection,
   collectionData,
-  addDoc,
   doc,
   updateDoc,
   query,
@@ -18,14 +18,9 @@ import { OrderModel, OrderStatus } from '../models/order.model';
 export class OrderService {
   private firestore = inject(Firestore);
 
-  /** Place a new order — returns the new document ID */
+  private leads = inject(LeadService);
   async placeOrder(order: Record<string, any>): Promise<string> {
-    const ref     = collection(this.firestore, 'orders');
-    const newDoc  = await addDoc(ref, {
-      ...order,
-      createdAt: serverTimestamp()
-    });
-    return newDoc.id;
+    return this.leads.record(order['shopId'],order['shopName'],'order',undefined,order);
   }
 
   /** All orders for a customer (real-time) */

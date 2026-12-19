@@ -56,21 +56,25 @@
           <ion-icon name="location-outline" color="primary"></ion-icon>
         </div>
         <div class="info-text">
+          <span *ngIf="shop.hours">{{ shop.hours }}</span>
+          <span *ngIf="shop.deliveryKm">Delivery within {{ shop.deliveryKm }} km</span>
           <span class="info-label">Address</span>
-          <span class="info-value">{{ shop.address }}, {{ shop.city }}, {{ shop.state }} – {{ shop.pincode }}</span>
+          <span class="info-value">{{ shop.address ? shop.address + ', ' : shop.locality ? shop.locality + ', ' : '' }} {{ shop.city }}, {{ shop.state }} – {{ shop.pincode }}</span>
         </div>
       </div>
 
-      <div class="info-row" (click)="callShop()" style="cursor:pointer">
+      <div class="info-row" (click)="revealed ? callShop() : reveal()" style="cursor:pointer">
         <div class="info-icon-wrap">
           <ion-icon name="call-outline" color="primary"></ion-icon>
         </div>
         <div class="info-text">
           <span class="info-label">Phone</span>
-          <span class="info-value primary-text">{{ shop.phone }}</span>
+          <span class="info-value primary-text">{{ revealed ? shop.phone : shop.phone ? 'Show phone number' : 'Sign in to see contact details' }}</span>
         </div>
       </div>
 
+      <ion-button fill="clear" (click)="connect('directions')">Get directions</ion-button>
+      <p class="tracking-note">Contact actions are recorded as enquiries. Calls and WhatsApp may show your number to the shop.</p>
       <!-- Stats — only shown when shop has real data -->
       <div class="stats-row" *ngIf="hasStats">
         <div class="stat-item" *ngIf="(shop.totalOrders ?? 0) > 0">

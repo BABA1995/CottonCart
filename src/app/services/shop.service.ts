@@ -1,3 +1,4 @@
+import { Auth } from '@angular/fire/auth';
 import { Injectable, inject } from '@angular/core';
 import {
   Firestore,
@@ -6,7 +7,7 @@ import {
   doc,
   docData,
   getDoc,
-  setDoc,
+  setDoc, writeBatch,
   query,
   where,
   serverTimestamp
@@ -16,11 +17,12 @@ import { ShopModel } from '../models/shop.model';
 
 @Injectable({ providedIn: 'root' })
 export class ShopService {
+  private auth = inject(Auth);
   private firestore = inject(Firestore);
 
   /** All active shops (no location filter) */
   getActiveShops(): Observable<ShopModel[]> {
-    const ref = collection(this.firestore, 'shops');
+    const ref = collection(this.firestore, 'listings');
     const q   = query(ref, where('isActive', '==', true));
     return collectionData(q, { idField: 'id' }) as Observable<ShopModel[]>;
   }
@@ -46,7 +48,7 @@ export class ShopService {
 
   /** Single shop by Firestore document ID */
   getShopById(id: string): Observable<ShopModel> {
-    const ref = doc(this.firestore, 'shops', id);
+    const ref = doc(this.firestore, this.auth.currentUser ? 'shops' : 'listings', id);
     return docData(ref, { idField: 'id' }) as Observable<ShopModel>;
   }
 
@@ -58,7 +60,7 @@ export class ShopService {
 
   /** Single shop by ID — one-time fetch (Promise, not Observable) */
   async getShopByIdOnce(id: string): Promise<ShopModel | null> {
-    const snap = await getDoc(doc(this.firestore, 'shops', id));
+    const snap = await getDoc(doc(this.firestore, this.auth.currentUser ? 'shops' : 'listings', id));
     if (!snap.exists()) return null;
     return { id: snap.id, ...snap.data() } as ShopModel;
   }
@@ -69,12 +71,28 @@ export class ShopService {
     await setDoc(ref, {
       ...data,
       uid,
-      isActive:     true,
+      isActive:     false,
       totalOrders:  0,
       reviewCount:  0,
       rating:       0,
       createdAt:    serverTimestamp()
     }, { merge: true });
+  }
+
+  async paymentInfo(uid: string) {
+    const snap = await getDoc(doc(this.firestore,'paymentSettings',uid));
+    return snap.data() as {upi:string; reviewed:boolean} | undefined;
+  }
+
+  async savePayment(uid: string, upi: string) {
+    await setDoc(doc(this.firestore,'paymentSettings',uid), {upi, reviewed:false});
+  }
+
+  async revise(uid: string, changes: Partial<ShopModel>) {
+    const batch = writeBatch(this.firestore);
+    batch.update(doc(this.firestore, 'shops', uid), { ...changes, isActive: false });
+    batch.delete(doc(this.firestore, 'listings', uid));
+    await batch.commit();
   }
 
   /**

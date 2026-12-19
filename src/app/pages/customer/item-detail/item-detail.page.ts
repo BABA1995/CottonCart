@@ -1,3 +1,5 @@
+import { Auth } from '@angular/fire/auth';
+import { LeadService } from '../../../services/lead.service';
 import { Component, OnInit } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -44,7 +46,24 @@ export class ItemDetailPage implements OnInit {
   readonly categoryMap = CATEGORY_MAP;
   readonly cottonMap   = COTTON_OPTIONS.reduce((acc, c) => { acc[c.key] = c; return acc; }, {} as Record<string, any>);
 
+  revealed = false;
+  saved = false;
+  private saveKey = '';
+  toggleSaved() {
+    const ids:string[] = JSON.parse(localStorage.getItem(this.saveKey) || '[]');
+    const id = this.shopId + '/' + this.itemId;
+    this.saved = !ids.includes(id);
+    localStorage.setItem(this.saveKey,JSON.stringify(this.saved ? [id,...ids] : ids.filter(i=>i!==id)));
+  }
+  async copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.origin + location.pathname + '?utm_source=share');
+      (await this.toastCtrl.create({message:'Product link copied',duration:1800})).present();
+    } catch { (await this.toastCtrl.create({message:'Copy the link from the address bar',duration:2000})).present(); }
+  }
   constructor(
+    private auth: Auth,
+    private leads: LeadService,
     private route:       ActivatedRoute,
     private itemService: ItemService,
     private shopService: ShopService,
@@ -62,6 +81,8 @@ export class ItemDetailPage implements OnInit {
   ngOnInit() {
     this.shopId = this.route.snapshot.paramMap.get('shopId') ?? '';
     this.itemId = this.route.snapshot.paramMap.get('itemId') ?? '';
+    this.saveKey = 'products:' + (this.auth.currentUser?.uid || 'guest');
+    this.saved = JSON.parse(localStorage.getItem(this.saveKey)||'[]').includes(this.shopId + '/' + this.itemId);
     this.load();
   }
 
@@ -73,6 +94,7 @@ export class ItemDetailPage implements OnInit {
         this.shopService.getShopByIdOnce(this.shopId)
       ]);
       this.item = item;
+      if (shop && item) void this.leads.visit(this.shopId,this.itemId);
       this.shop = shop;
     } catch (e) {
       console.error(e);
@@ -95,18 +117,22 @@ export class ItemDetailPage implements OnInit {
 
   // ── WhatsApp ──────────────────────────────────────────────────────────────
 
-  enquireWhatsApp() {
-    if (!this.shop || !this.item) return;
-    const phone = this.shop.phone.replace(/\D/g, '');
-    const msg   = encodeURIComponent(
-      `Hi, I'm interested in your item *${this.item.name}* (${this.item.sizeLabel}) listed at ₹${this.item.price}. Is it available?`
-    );
-    window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
+  enquireWhatsApp() { this.connect('whatsapp'); }
+
+  requireLogin() {
+    if (this.shop?.phone) return false;
+    localStorage.setItem('selectedRole', 'customer');
+    sessionStorage.setItem('resumeShop', location.pathname);
+    location.assign('/login');
+    return true;
   }
 
-  callShop() {
-    if (!this.shop) return;
-    window.open(`tel:${this.shop.phone}`);
+  callShop() { this.connect('call'); }
+
+  async connect(channel: 'call'|'whatsapp'|'directions') {
+    if (!this.shop || this.requireLogin()) return;
+    try { await this.leads.contact(this.shop,channel,this.item || undefined); }
+    catch { (await this.toastCtrl.create({message:'Could not start enquiry. Please retry.',duration:2500})).present(); }
   }
 
   // ── Discount ──────────────────────────────────────────────────────────────

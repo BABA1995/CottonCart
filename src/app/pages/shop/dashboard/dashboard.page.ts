@@ -136,7 +136,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
   loadShop(uid: string) {
     this.shopSub = this.shopService.getMyShop(uid).subscribe({
       next: shop => {
-        this.myShop     = shop || null;
+        this.myShop     = shop?.uid ? shop : null;
         this.loadingShop = false;
         if (shop?.uid) this.loadRecentOrders(shop.uid);
       },
@@ -258,11 +258,11 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
   async submitSetup() {
     const f = this.form;
     if (!f.name.trim())    return this.showToast('Enter shop name', 'warning');
-    if (!f.phone.trim())   return this.showToast('Enter phone number', 'warning');
+    if (!/^\d{10}$/.test(f.phone.trim()))   return this.showToast('Enter phone number', 'warning');
     if (!f.address.trim()) return this.showToast('Enter address', 'warning');
     if (!f.city.trim())    return this.showToast('Enter city', 'warning');
     if (!f.state.trim())   return this.showToast('Enter state', 'warning');
-    if (!f.pincode.trim()) return this.showToast('Enter pincode', 'warning');
+    if (!/^\d{6}$/.test(f.pincode.trim())) return this.showToast('Enter pincode', 'warning');
     if (f.tags.length === 0) return this.showToast('Select at least one mattress type', 'warning');
 
     this.settingUp = true;
@@ -283,7 +283,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
         maxPrice:  +f.maxPrice || 0,
         ...(f.imageUrl.trim() ? { imageUrl: f.imageUrl.trim() } : {}),
       } as any);
-      this.showToast('Shop created successfully! 🎉', 'success');
+      this.showToast('Shop submitted for review', 'success');
     } catch (e) {
       console.error(e);
       this.showToast('Failed to create shop. Try again.', 'danger');
@@ -300,6 +300,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // ─── Navigation ───────────────────────────────────────────────────────────
 
+  goToLeads() { this.navCtrl.navigateForward('/shop/leads'); }
   goToOrders()  { this.navCtrl.navigateForward('/shop/orders'); }
   goToCatalog() { this.navCtrl.navigateForward('/shop/catalog'); }
   goToProfile() { this.navCtrl.navigateForward('/shop/profile'); }

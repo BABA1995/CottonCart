@@ -156,7 +156,7 @@
     <!-- Greeting -->
     <div class="greeting">
       <h2>Welcome, {{ ownerName }} 👋</h2>
-      <p>{{ myShop.city }} · {{ myShop.phone }}</p>
+      <p>{{ myShop.city }} · {{ myShop.phone }}<br>{{ myShop.isActive ? 'Published' : 'Private · Awaiting approval' }}</p>
     </div>
 
     <!-- Stats Row -->
@@ -181,7 +181,8 @@
     <!-- Quick Actions -->
     <div class="actions-section">
       <div class="section-title">Quick Actions</div>
-      <div class="action-grid">
+      <ion-button expand="block" (click)="goToLeads()">Customer leads &amp; follow-ups</ion-button>
+        <div class="action-grid">
         <button class="action-btn" (click)="goToOrders()">
           <ion-icon name="list-outline"></ion-icon>
           <span>All Orders</span>

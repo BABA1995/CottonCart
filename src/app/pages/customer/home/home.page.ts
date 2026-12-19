@@ -1,3 +1,8 @@
+import { Lead, LeadService } from '../../../services/lead.service';
+import { OrderService } from '../../../services/order.service';
+import { ItemService } from '../../../services/item.service';
+import { ITEM_CATEGORIES, ShopItem } from '../../../models/shop-item.model';
+import { combineLatest, of, catchError } from 'rxjs';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -45,8 +50,8 @@ export class HomePage implements OnInit, OnDestroy {
   searchQuery                = '';
   selectedCategory           = 'all';
   loadingShops               = true;
-  loadingLocation            = true;
-  cityName                   = 'Detecting...';
+  loadingLocation            = false;
+  cityName                   = 'Set location';
   userName                   = '';
   userLat: number | null     = null;
   userLng: number | null     = null;
@@ -60,12 +65,66 @@ export class HomePage implements OnInit, OnDestroy {
     { key: 'custom', label: 'Custom'    },
   ];
 
+  private catalogSub?: Subscription;
+  catalog: Record<string,ShopItem[]> = {};
+  matches: Record<string,ShopItem[]> = {};
+  productTypes = ITEM_CATEGORIES;
+  type = '';
+  budget: number|null = null;
+  stock = false;
+  radius = 50;
+  shelf = '';
+  private scope = 'guest';
+  saved: string[] = [];
+  recent: string[] = [];
+  savedProducts: string[] = [];
+  comparing: string[] = [];
+  get comparedShops() { return this.allShops.filter(shop=>this.comparing.includes(shop.id!)); }
+  compare(event: Event,id:string) {
+    event.stopPropagation();
+    if (this.comparing.includes(id)) this.comparing = this.comparing.filter(v=>v!==id);
+    else if (this.comparing.length < 3) this.comparing.push(id);
+    else this.showToast('Compare up to three shops at a time','warning');
+  }
+
+  private history(scope:string) {
+    this.scope = scope;
+    this.savedProducts = JSON.parse(localStorage.getItem('products:'+scope) || '[]');
+    this.saved = JSON.parse(localStorage.getItem('saved:'+scope) || '[]');
+    this.recent = JSON.parse(localStorage.getItem('recent:'+scope) || '[]');
+    this.applyFilter();
+  }
+
+  toggleSaved(event:Event,id:string) {
+    event.stopPropagation();
+    this.saved = this.saved.includes(id) ? this.saved.filter(x=>x!==id) : [id,...this.saved];
+    localStorage.setItem('saved:'+this.scope,JSON.stringify(this.saved));
+    this.applyFilter();
+  }
+  goToEnquiries() { this.navCtrl.navigateForward('/customer/enquiries'); }
+  resetFilters() {
+    this.searchQuery=''; this.selectedCategory='all'; this.type=''; this.budget=null;
+    this.shelf=''; this.stock=false; this.radius=50;
+    this.applyFilter();
+  }
+  clearLocation() {
+    this.userLat=this.userLng=null;
+    this.cityName='Set location';
+    this.map?.remove(); this.map=null;
+    this.viewMode='list';
+    this.loadShops();
+  }
   private map: L.Map | null  = null;
   private shopsSub?: Subscription;
   private userSub?: Subscription;
+  private followUpSub?: Subscription;
+  followUps = 0;
 
   constructor(
     private authService: AuthService,
+    private leads: LeadService,
+    private orders: OrderService,
+    private items: ItemService,
     private shopService: ShopService,
     private navCtrl: NavController,
     private toastCtrl: ToastController
@@ -79,12 +138,12 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.loadUserName();
-    this.detectLocation();
     this.loadShops();
   }
 
   ngOnDestroy() {
+    this.catalogSub?.unsubscribe();
+    this.followUpSub?.unsubscribe();
     this.map?.remove();
     this.shopsSub?.unsubscribe();
     this.userSub?.unsubscribe();
@@ -92,9 +151,23 @@ export class HomePage implements OnInit, OnDestroy {
 
   // ─── User ─────────────────────────────────────────────────────────────────
 
+  ionViewWillEnter() { this.loadUserName(); }
+
   loadUserName() {
+    this.userSub?.unsubscribe();
     this.userSub = this.authService.currentUser$.subscribe(async u => {
+      this.followUpSub?.unsubscribe();
+      this.followUps = 0;
+      this.history(u?.uid || 'guest');
+      if (!u) this.userName = '';
       if (u) {
+        this.followUpSub = combineLatest([
+          this.leads.list<Lead>('leads',false,u.uid),this.orders.getCustomerOrders(u.uid)
+        ]).subscribe(([leads,orders])=>{
+          const done = new Set(orders.filter(o=>o.status==='delivered').map(o=>o.leadId));
+          this.followUps = leads.filter(l=>!done.has(l.id) && (!l.outcome || l.outcome==='Still discussing') &&
+            Date.now()-(l.lastAt?.toMillis()||Date.now())>=48*3600000).length;
+        });
         const profile = await this.authService.getUserProfile(u.uid);
         this.userName = profile?.name?.trim() || u.displayName || 'there';
       }
@@ -157,14 +230,20 @@ export class HomePage implements OnInit, OnDestroy {
 
     this.shopsSub = src$.subscribe({
       next: shops => {
-        this.allShops     = shops;
+        this.allShops = shops;
+        this.catalogSub?.unsubscribe();
+        this.catalog = {};
+        if (shops.length) {
+          this.catalogSub = combineLatest(shops.map(shop =>
+            this.items.getActiveShopItems(shop.id!).pipe(catchError(()=>of([] as ShopItem[])))
+          )).subscribe(groups=>{
+            groups.forEach((items,i)=>this.catalog[shops[i].id!]=items);
+            this.applyFilter();
+          });
+        }
         this.applyFilter();
         this.loadingShops = false;
-        // Refresh map pins if map is visible
-        if (this.viewMode === 'map' && this.map) {
-          this.refreshMapMarkers();
-        }
-      },
+          },
       error: () => {
         this.loadingShops = false;
         this.showToast('Could not load shops. Check your connection.', 'warning');
@@ -179,15 +258,27 @@ export class HomePage implements OnInit, OnDestroy {
         s.tags?.some(t => t.toLowerCase() === this.selectedCategory)
       );
     }
-    if (this.searchQuery.trim()) {
-      const q = this.searchQuery.toLowerCase();
-      shops = shops.filter(s =>
-        s.name.toLowerCase().includes(q)  ||
-        s.city?.toLowerCase().includes(q) ||
-        s.tags?.some(t => t.toLowerCase().includes(q))
-      );
-    }
+    const q = this.searchQuery.trim().toLowerCase();
+    this.matches = {};
+    shops = shops.filter(shop => {
+      const id = shop.id!;
+      if (this.shelf==='saved' && !this.saved.includes(id)) return false;
+      if (this.shelf==='recent' && !this.recent.includes(id)) return false;
+      if (shop.distance !== undefined && shop.distance > this.radius) return false;
+      const match = [shop.name,shop.locality,shop.city,shop.pincode,...(shop.tags||[])].join(' ').toLowerCase().includes(q);
+      const items = (this.catalog[id]||[]).filter(i=>
+        (this.shelf!=='products' || this.savedProducts.includes(id+'/'+i.id))
+        && (!this.type || i.category===this.type) && (!this.stock || i.stockCount>0)
+        && (this.budget===null || i.price<=this.budget)
+        && (match || [i.name,i.category,i.fabricType,i.sizeLabel].join(' ').toLowerCase().includes(q))
+      ).sort((a,b)=>a.price-b.price);
+      this.matches[id]=items;
+      return items.length>0 || (this.shelf!=='products' && match && !this.type && !this.stock &&
+        (this.budget===null || (shop.minPrice>0 && shop.minPrice<=this.budget)));
+    });
+    if (this.shelf==='recent') shops.sort((a,b)=>this.recent.indexOf(a.id!)-this.recent.indexOf(b.id!));
     this.filteredShops = shops;
+    if (this.viewMode==='map') this.refreshMapMarkers();
   }
 
   onSearch()               { this.applyFilter(); }
@@ -257,7 +348,8 @@ export class HomePage implements OnInit, OnDestroy {
     this.filteredShops.forEach(shop => {
       if (!shop.lat || !shop.lng) return;
 
-      const initials = this.getInitials(shop.name);
+      const escape = (v: string) => v.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const initials = escape(this.getInitials(shop.name));
 
       const marker = L.marker([shop.lat, shop.lng], {
         icon: L.divIcon({
@@ -266,7 +358,7 @@ export class HomePage implements OnInit, OnDestroy {
             <div class="shop-map-pin">
               <span>${initials}</span>
             </div>
-            <div class="shop-map-label">${shop.name}</div>
+            <div class="shop-map-label">${escape(shop.name)}</div>
           `,
           iconSize:   [48, 60],
           iconAnchor: [24, 60]
@@ -277,9 +369,10 @@ export class HomePage implements OnInit, OnDestroy {
 
       marker.bindPopup(`
         <div class="map-popup">
-          <strong>${shop.name}</strong><br>
-          ${shop.address}, ${shop.city}<br>
+          <strong>${escape(shop.name)}</strong><br>
+          ${escape(shop.city)} · ${escape(shop.pincode)}<br>
           ${shop.rating ? '⭐ ' + shop.rating : ''}
+          <br><button class="popup-view-btn">View shop</button>
           ${shop.minPrice ? ' · From ₹' + shop.minPrice : ''}
         </div>
       `);
@@ -291,7 +384,7 @@ export class HomePage implements OnInit, OnDestroy {
       // Navigate on popup button click (handled via global click)
       marker.on('popupopen', () => {
         setTimeout(() => {
-          const btn = document.querySelector('.popup-view-btn') as HTMLElement;
+          const btn = marker.getPopup()?.getElement()?.querySelector('.popup-view-btn') as HTMLElement;
           if (btn) btn.onclick = () => this.goToShop(shop);
         }, 50);
       });
@@ -302,7 +395,18 @@ export class HomePage implements OnInit, OnDestroy {
 
   // ─── Navigation ───────────────────────────────────────────────────────────
 
-  goToShop(shop: ShopModel) { this.navCtrl.navigateForward(`/customer/shop/${shop.id}`); }
+  signIn() {
+    localStorage.setItem('selectedRole','customer');
+    this.navCtrl.navigateRoot('/login');
+  }
+  goToShop(shop:ShopModel, item?:ShopItem, event?:Event) {
+    event?.stopPropagation();
+    this.recent=[shop.id!,...this.recent.filter(id=>id!==shop.id)].slice(0,20);
+    localStorage.setItem('recent:'+this.scope,JSON.stringify(this.recent));
+    const path=item ? '/customer/item-detail/'+shop.id+'/'+item.id : '/customer/shop/'+shop.id;
+    const source = this.searchQuery || this.type ? 'search' : this.shelf || this.viewMode;
+    this.navCtrl.navigateForward(path+'?utm_source='+source);
+  }
   goToOrders()              { this.navCtrl.navigateForward('/customer/my-orders'); }
   goToProfile()             { this.navCtrl.navigateForward('/customer/profile'); }
 

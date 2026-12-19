@@ -1,3 +1,4 @@
+import { LeadService } from '../../../services/lead.service';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -42,7 +43,9 @@ export class ShopDetailPage implements OnInit, OnDestroy {
   private sub?:      Subscription;
   private itemsSub?: Subscription;
 
+  revealed = false;
   constructor(
+    private leads: LeadService,
     private route:       ActivatedRoute,
     private shopService: ShopService,
     private itemService: ItemService,
@@ -63,6 +66,7 @@ export class ShopDetailPage implements OnInit, OnDestroy {
     this.sub = this.shopService.getShopById(id).subscribe({
       next: shop => {
         this.shop    = shop;
+        if (shop) void this.leads.visit(id);
         this.loading = false;
       },
       error: () => {
@@ -93,7 +97,18 @@ export class ShopDetailPage implements OnInit, OnDestroy {
        (this.shop.minPrice     ?? 0) > 0));
   }
 
-  placeCustomOrder() {
+  async reveal() {
+    if (!this.shop || this.requireLogin()) return;
+    try {
+      await this.leads.record(this.shop.id!,this.shop.name,'reveal');
+      this.revealed = true;
+    } catch { this.showToast('Could not open contact details. Please retry.'); }
+  }
+
+  async placeCustomOrder() {
+    if (this.requireLogin()) return;
+    try { await this.leads.record(this.shop!.id!,this.shop!.name,'custom'); }
+    catch { return this.showToast('Could not start enquiry. Please retry.'); }
     this.navCtrl.navigateForward(`/customer/order-form/${this.shop!.id}`);
   }
 
@@ -106,18 +121,25 @@ export class ShopDetailPage implements OnInit, OnDestroy {
     return Math.round(((item.mrp - item.price) / item.mrp) * 100);
   }
 
-  callShop() {
-    if (this.shop?.phone) window.open(`tel:${this.shop.phone}`);
+  requireLogin() {
+    if (this.shop?.phone) return false;
+    localStorage.setItem('selectedRole', 'customer');
+    sessionStorage.setItem('resumeShop', location.pathname);
+    location.assign('/login');
+    return true;
   }
 
-  whatsAppShop() {
-    if (!this.shop) return;
-    const phone = this.shop.phone.replace(/\D/g, '');
-    const msg   = encodeURIComponent(`Hi, I found your shop *${this.shop.name}* on CottonCart. I'd like to enquire about your products.`);
-    window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
+  callShop() { this.connect('call'); }
+
+  async connect(channel: 'call'|'whatsapp'|'directions') {
+    if (!this.shop || this.requireLogin()) return;
+    try { await this.leads.contact(this.shop,channel); }
+    catch { (await this.toastCtrl.create({message:'Could not start enquiry. Please retry.',duration:2500})).present(); }
   }
 
-  goBack() { this.navCtrl.back(); }
+  whatsAppShop() { this.connect('whatsapp'); }
+
+  goBack() { this.navCtrl.navigateBack('/customer'); }
 
   getInitials(name: string): string {
     return (name || '??').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);

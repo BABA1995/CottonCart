@@ -5,7 +5,10 @@
   "homepage": "https://ionicframework.com/",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --configuration development --host 127.0.0.1",
+    "build:local": "ng build --configuration development",
+    "test:security": "node --test security.test.mjs",
+    "emulators": "firebase emulators:start --config firebase.local.json --project demo-cottoncart --only auth,firestore",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
@@ -33,6 +36,7 @@
     "firebase": "^12.13.0",
     "ionicons": "^7.0.0",
     "leaflet": "^1.9.4",
+    "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

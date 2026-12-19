@@ -1,8 +1,8 @@
+import { environment } from '../../environments/environment';
+import { signInWithPhoneNumber, ConfirmationResult } from '@angular/fire/auth';
 import { Injectable, inject } from '@angular/core';
 import {
   Auth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
   signOut,
   user
 } from '@angular/fire/auth';
@@ -10,7 +10,7 @@ import {
   Firestore,
   doc,
   setDoc,
-  getDoc
+  getDoc, serverTimestamp
 } from '@angular/fire/firestore';
 import { UserModel } from '../models/user.model';
 
@@ -22,68 +22,72 @@ export class AuthService {
   /** Observable of the currently signed-in Firebase user */
   currentUser$ = user(this.auth);
 
-  // ─── Identifier helper ────────────────────────────────────────────────────
+  readonly local = !environment.production && environment.firebase.projectId === 'demo-cottoncart';
+  private pending?: ConfirmationResult;
+  private retryAt = 0;
+  get cooldown() { return Math.max(0, Math.ceil((this.retryAt - Date.now()) / 1000)); }
+  private expires = 0;
+  private attempts = 0;
 
-  /**
-   * Converts a phone number or email into a Firebase-compatible email.
-   * 10-digit phone  → 9876543210@cottoncart.app
-   * Email as-is     → returned unchanged
-   */
-  resolveEmail(input: string): string {
-    const digits = input.replace(/\D/g, '');
-    if (digits.length === 10) {
-      return `${digits}@cottoncart.app`;
+  async requestCode(value: string) {
+    if (!this.local || !/^\d{10}$/.test(value) || Date.now() < this.retryAt) throw Error('Invalid number or cooldown');
+    this.pending = undefined;
+    const verifier = { type: 'recaptcha', verify: async () => 'emulator-only', _reset() {} };
+    this.pending = await signInWithPhoneNumber(this.auth, '+91' + value, verifier);
+    this.retryAt = Date.now() + 30000;
+    this.attempts = 0;
+    this.expires = Date.now() + 300000;
+  }
+
+  async verifyCode(code: string) {
+    if (!this.local || !this.pending || Date.now() >= this.expires || ++this.attempts > 5) {
+      throw Error('Request a new code');
     }
-    return input.trim().toLowerCase();
+    const { user } = await this.pending.confirm(code);
+    this.pending = undefined;
+    this.retryAt = 0;
+    return this.getUserProfile(user.uid);
   }
 
-  // ─── Signup ───────────────────────────────────────────────────────────────
+  async verifiedUser() {
+    await this.auth.authStateReady();
+    const current = this.auth.currentUser;
+    if (!current) return null;
+    const token = await current.getIdTokenResult();
+    if (token.signInProvider === 'phone' && current.phoneNumber) return current;
+    await signOut(this.auth);
+    return null;
+  }
 
-  /**
-   * Creates a new account.
-   * identifier = 10-digit phone OR email address
-   */
-  async signup(
-    identifier: string,
-    password:   string,
-    name:       string,
-    role:       'customer' | 'shop'
-  ): Promise<UserModel> {
-    const email  = this.resolveEmail(identifier);
-    const phone  = identifier.replace(/\D/g, '').length === 10
-                     ? identifier.replace(/\D/g, '') : '';
-
-    const credential = await createUserWithEmailAndPassword(this.auth, email, password);
-    const uid = credential.user.uid;
-
-    const profile: UserModel = { uid, name, email, phone, role, createdAt: new Date() };
-    await setDoc(doc(this.firestore, 'users', uid), profile);
-    localStorage.setItem('selectedRole', role);
+  async finishSignup(name: string, role: UserModel['role']) {
+    const account = await this.verifiedUser();
+    if (!account?.phoneNumber || !name.trim()) throw Error('Verification required');
+    const profile: UserModel = {
+      uid: account.uid, role, name: name.trim(), email: '',
+      phone: account.phoneNumber.slice(-10), createdAt: new Date()
+    };
+    await setDoc(doc(this.firestore, 'users', account.uid), profile);
     return profile;
   }
 
-  // ─── Login ────────────────────────────────────────────────────────────────
-
-  /**
-   * Signs in an existing user.
-   * identifier = 10-digit phone OR email address
-   */
-  async login(identifier: string, password: string): Promise<UserModel> {
-    const email = this.resolveEmail(identifier);
-    const credential = await signInWithEmailAndPassword(this.auth, email, password);
-    const uid = credential.user.uid;
-
-    const snap = await getDoc(doc(this.firestore, 'users', uid));
-    const profile = snap.data() as UserModel;
-    localStorage.setItem('selectedRole', profile.role);
-    return profile;
+  destination(role: UserModel['role']) {
+    const path = sessionStorage.getItem('resumeShop') || '';
+    sessionStorage.removeItem('resumeShop');
+    if (role === 'shop') return '/shop/dashboard';
+    return /^\/customer\/(shop|item-detail)\/[a-zA-Z0-9_/-]+$/.test(path) ? path : '/customer';
   }
 
-  // ─── Helpers ─────────────────────────────────────────────────────────────
+  async restore() {
+    const account = await this.verifiedUser();
+    return account ? this.getUserProfile(account.uid) : null;
+  }
 
-  async getUserRole(uid: string): Promise<string> {
-    const snap = await getDoc(doc(this.firestore, 'users', uid));
-    return (snap.data() as UserModel)?.role ?? 'customer';
+  async saveName(name: string) {
+    await setDoc(doc(this.firestore, 'users', this.auth.currentUser!.uid), { name: name.trim() }, {merge:true});
+  }
+
+  async requestDeletion() {
+    await setDoc(doc(this.firestore, 'deletionRequests', this.auth.currentUser!.uid), {requestedAt: serverTimestamp()});
   }
 
   async getUserProfile(uid: string): Promise<UserModel | null> {
@@ -93,6 +97,8 @@ export class AuthService {
 
   async logout(): Promise<void> {
     await signOut(this.auth);
-    localStorage.clear();
+    this.pending = undefined;
+    localStorage.removeItem('selectedRole');
+    sessionStorage.removeItem('resumeShop');
   }
 }

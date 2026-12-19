@@ -1,12 +1,12 @@
+// The default configuration is intentionally offline. Only the production
+// Angular configuration replaces this file.
 export const environment = {
   production: false,
   firebase: {
-    apiKey: 'AIzaSyBwHxKayjgqtSy_nG76f_Gy9xL80huWTG8',
-    authDomain: 'cottoncart-86c3e.firebaseapp.com',
-    projectId: 'cottoncart-86c3e',
-    storageBucket: 'cottoncart-86c3e.firebasestorage.app',
-    messagingSenderId: '165250435303',
-    appId: '1:165250435303:web:897824335f4fd3262f7a42'
-  },
-  googleMapsApiKey: 'YOUR_GOOGLE_MAPS_API_KEY'
+    projectId: 'demo-cottoncart',
+    apiKey: 'demo-cottoncart-local-only',
+    appId: '1:123456789:web:abc123',
+    authDomain: 'localhost',
+    storageBucket: 'demo-cottoncart.appspot.com'
+  }
 };

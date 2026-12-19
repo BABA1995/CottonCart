@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
@@ -11,6 +12,18 @@ export class CloudinaryService {
    * Returns the permanent secure_url.
    */
   async uploadImage(file: File): Promise<string> {
+    if (!environment.production) {
+      // Small fixtures only, stored in the disposable local Firestore document.
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 150000) {
+        throw new Error('Local testing requires a JPEG, PNG or WebP under 150 KB.');
+      }
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', this.uploadPreset);

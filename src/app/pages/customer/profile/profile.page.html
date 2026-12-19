@@ -1,8 +1,8 @@
-<ion-header>
-  <ion-toolbar color="primary">
-    <ion-title>Profile</ion-title>
-  </ion-toolbar>
-</ion-header>
-<ion-content class="ion-padding">
-  <p>Profile page — coming soon</p>
-</ion-content>
+<ion-content><main>
+<button class="link" (click)="nav.navigateRoot('/customer')">← Browse shops</button>
+<h1>My profile</h1>
+<label>Display name<input [(ngModel)]="name" maxlength="80"></label>
+<button [disabled]="!name.trim()" (click)="save()">Save name</button>
+<p role="status">{{message}}</p>
+<button class="link" (click)="remove()">Request account deletion</button>
+</main></ion-content>

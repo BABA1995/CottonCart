@@ -181,3 +181,7 @@
     span { font-size: 14px; color: var(--ion-color-medium); font-weight: 600; }
   }
 }
+
+.item-actions {display:flex;gap:12px;margin:12px 0}
+.item-actions button {font-weight:600;background:#eef7f2;color:#175940;border-radius:18px;padding:10px 14px}
+.tracking-note {font-size:13px;color:#53625c;line-height:1.5;padding:12px}

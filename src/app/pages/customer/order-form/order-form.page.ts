@@ -218,6 +218,7 @@ export class OrderFormPage implements OnInit, OnDestroy {
   // ─── Submit ───────────────────────────────────────────────────────────────
 
   async placeOrder() {
+    if (this.loading) return;
     const err = this.validate();
     if (err) return this.showToast(err, 'warning');
 

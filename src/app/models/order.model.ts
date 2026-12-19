@@ -8,6 +8,7 @@ export type OrderStatus =
 
 export interface OrderModel {
   id?: string;
+  leadId?: string;
   // Customer
   customerId: string;
   customerName: string;

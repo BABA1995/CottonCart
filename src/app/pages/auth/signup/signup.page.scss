@@ -1,5 +1,1 @@
-// Signup page shares the same visual style as login (otp-content classes)
-// All styles are defined in login.page.scss and reused via global class names.
-// Local overrides only:
-
-.otp-content { --background: #F0F4F0; }
+@use '../login/login.page';

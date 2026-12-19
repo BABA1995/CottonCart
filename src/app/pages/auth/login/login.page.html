@@ -1,63 +1,34 @@
 <ion-content class="otp-content">
-  <div class="otp-wrapper">
-
-    <!-- Brand -->
-    <div class="brand">
-      <ion-icon name="bed-outline"></ion-icon>
-      <h1>CottonCart</h1>
-      <span class="role-pill">{{ role === 'shop' ? '🏪 Shop Owner' : '👤 Customer' }}</span>
-    </div>
-
-    <!-- Login Card -->
-    <div class="auth-card">
-      <h2>Welcome Back</h2>
-      <p class="sub">Sign in with your phone number or email</p>
-
-      <!-- Phone / Email input -->
-      <div class="input-group">
-        <div class="input-prefix" *ngIf="isPhone">🇮🇳 +91</div>
-        <ion-icon name="phone-portrait-outline" *ngIf="!isPhone" class="input-icon"></ion-icon>
-        <ion-input
-          [(ngModel)]="identifier"
-          [placeholder]="'Phone number or email'"
-          [type]="isPhone ? 'tel' : 'text'"
-          inputmode="text"
-          class="flex-input"
-          (keyup.enter)="login()">
-        </ion-input>
-      </div>
-
-      <!-- Password input -->
-      <div class="input-group">
-        <ion-icon name="lock-closed-outline" class="input-icon"></ion-icon>
-        <ion-input
-          [(ngModel)]="password"
-          [type]="showPassword ? 'text' : 'password'"
-          placeholder="Password"
-          class="flex-input"
-          (keyup.enter)="login()">
-        </ion-input>
-        <ion-icon
-          [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"
-          class="input-icon-end"
-          (click)="showPassword = !showPassword">
-        </ion-icon>
-      </div>
-
-      <!-- Login button -->
-      <ion-button expand="block" class="primary-btn" (click)="login()" [disabled]="loading">
-        <ion-spinner *ngIf="loading" name="crescent" color="light"></ion-spinner>
-        <span *ngIf="!loading">Login</span>
-      </ion-button>
-
-      <!-- Signup link -->
-      <p class="switch-link">
-        New to CottonCart?
-        <span (click)="goToSignup()">Create account</span>
-      </p>
-    </div>
-
-    <p class="back-link" (click)="goBack()">← Back to role selection</p>
-
-  </div>
+  <main class="otp-wrapper">
+    <div class="brand"><h1>CottonCart</h1></div>
+    <section class="auth-card">
+      @if (!auth.local) {
+        <h2>Phone sign-in is unavailable</h2>
+        <p>OTP delivery has not been configured.</p>
+      } @else if (!sent) {
+        <form (ngSubmit)="send()">
+          <h2>Enter your mobile number</h2>
+          <p class="sub">Sign in or create an account with one OTP.</p>
+          <label><b>+91</b><input name="phone" aria-label="Mobile number" type="tel" inputmode="numeric"
+            autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" [(ngModel)]="phone"></label>
+          <button class="submit" [disabled]="busy || wait || phone.length !== 10">{{busy ? 'Requesting…' : wait ? 'Try again in ' + wait + 's' : 'Get OTP'}}</button>
+        </form>
+      } @else {
+        <form (ngSubmit)="verify()">
+          <h2>Enter your OTP</h2>
+          <p class="sub">+91 {{phone}} · Valid for 5 minutes</p>
+          <label><input class="code" name="code" aria-label="OTP" autocomplete="one-time-code"
+            inputmode="numeric" maxlength="6" placeholder="000000" [(ngModel)]="code"></label>
+          <button class="submit" [disabled]="busy || code.length !== 6">{{busy ? 'Verifying…' : 'Verify OTP'}}</button>
+        </form>
+        <div class="actions">
+          <button [disabled]="busy" (click)="changeNumber()">Change number</button>
+          <button [disabled]="busy || wait" (click)="send()">{{wait ? 'Resend in ' + wait + 's' : 'Resend OTP'}}</button>
+        </div>
+      }
+      @if (error) { <p role="alert">{{error}}</p> }
+      @if (auth.local) { <small>Local demo · Open Local-Test-Code.cmd for your OTP. No message is sent.</small> }
+    </section>
+    <button (click)="nav.navigateRoot('/role-select')">← Back to CottonCart</button>
+  </main>
 </ion-content>

@@ -1,16 +1,10 @@
-// All shared auth styles moved to global.scss
-// Local overrides only:
-
-.sent-badge {
-  display: flex; align-items: center; gap: 8px;
-  background: #E8F5E9; border-radius: 10px; padding: 10px 14px; margin-bottom: 20px;
-  ion-icon { font-size: 20px; flex-shrink: 0; }
-  span { font-size: 13px; color: #2e7d32; line-height: 1.4; }
-  strong { font-weight: 700; }
-}
-
-.change-number {
-  text-align: center; font-size: 13px; color: var(--ion-color-medium);
-  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
-  ion-icon { font-size: 14px; }
-}
+label { display:flex; align-items:center; gap:12px; padding:14px; border:1px solid #a8b6ac; border-radius:12px; color:#224735; }
+label:focus-within { outline:2px solid #317555; }
+input { min-width:0; width:100%; border:0; outline:none; color:#172620; background:white; font-size:17px; }
+.code { text-align:center; letter-spacing:7px; font-size:24px; }
+button { font-weight:600; background:none; color:#225d40; padding:12px 0; }
+button:disabled { opacity:.55; }
+.submit { width:100%; background:#216444; border-radius:12px; padding:15px; color:white; margin-top:16px; font-size:16px; }
+.actions {display:flex; justify-content:space-between;}
+small {display:block; margin-top:16px; color:#56655c; line-height:1.5;}
+[role=alert] {color:#aa2929;}

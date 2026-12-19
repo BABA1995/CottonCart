@@ -1,0 +1,68 @@
+<ion-content><main>
+  <button class="back" (click)="nav.navigateRoot(owner ? '/shop/dashboard':'/customer')">← {{owner ? 'Dashboard':'Browse shops'}}</button>
+  <h1>{{owner ? 'Customer leads':'My enquiries'}}</h1>
+  @if (loading) { <p>Loading enquiries…</p> }
+  @else if (failure) { <p role="alert">Unable to load enquiries. Reopen this page to retry.</p> }
+  @else {
+    @if (owner) {
+      <div class="period">
+        @for (p of ['Today','This month','All time']; track p) {
+          <button [class.on]="p===period" (click)="period=p">{{p}}</button>
+        }
+      </div>
+      <section class="stats">
+        <div><b>{{active.length}}</b>Active leads</div>
+        <div><b>{{count('shop')}}</b>Shop views</div>
+        <div><b>{{count('product')}}</b>Product views</div>
+        <div><b>{{deliveredOrders}}</b>Delivered orders</div>
+        <div><b>{{active.length ? (100*delivered/active.length | number:'1.0-1') : 0}}%</b>With delivery</div>
+        <div><b>{{followUps}}</b>Follow-ups due</div>
+      </section>
+      <details><summary>Contact activity and reported sales</summary>
+        <p>One lead per customer. Each channel counts a customer once per period. Views count once per browser tab and listing. Clicks do not prove a conversation or sale.</p>
+        @for (k of keys; track k) { <div class="line">{{channels[k]}} <strong>{{channelCount(k)}}</strong></div> }
+        <p>Shop marked converted · {{sellerCount}} &nbsp; Lost · {{lost}}</p>
+        <p>Customer-reported offline purchases · {{offline.length}} ({{offlineTotal | currency:'INR'}} reported)</p>
+        <small>Outcomes can overlap. Delivery and reported results are lifetime outcomes for leads active in the selected period. Order prices are unavailable until quotations are implemented.</small>
+      </details>
+    } @else {
+      <p>Tell each shop how your enquiry went. Contact attempts alone do not confirm purchases.</p>
+      @if (followUps) { <p class="due">{{followUps}} follow-ups due after 48 hours</p> }
+    }
+    <div class="filters">
+      <input placeholder="Search ID, shop, source or product" aria-label="Search enquiries" [(ngModel)]="term">
+      <select aria-label="Filter status" [(ngModel)]="filter">
+        <option value="">All enquiries</option><option value="Due">Follow-up due</option>
+        @for (s of stages; track s) { <option>{{s}}</option> }<option>Delivered</option>
+      </select>
+    </div>
+    @for (l of rows; track l.id) {
+      <article>
+        <div class="line"><strong>{{owner ? l.reference : l.shopName}}</strong><span>{{status(l)}}</span></div>
+        <small>{{owner ? l.source : l.reference}} · Last activity {{time(l) | date:'d MMM y, h:mm a':'+0530'}}</small>
+        @if (l.product) { <p>Latest product · {{l.product}}</p> }
+        <div class="tags">@for (k of keys; track k) { @if (l.actions[k]) { <span>{{channels[k]}}</span> } }</div>
+        @if (l.outcome) { <p>Customer · {{l.outcome}} {{l.amount ? (l.amount | currency:'INR') : ''}}</p> }
+        @if (l.feedback) { <p>{{l.feedback}}</p> }
+        @if (owner && l.followUp) { <p>Follow up on {{l.followUp}}</p> }
+        @if (due(l)) { <p class="due">Follow-up due</p> }
+        @if (owner && l.contact) { <p>Callback requested · <a [href]="'tel:'+l.contact">{{l.contact}}</a></p> }
+        @if (!owner) { <button class="back" (click)="share(l)">{{l.contact ? 'Stop sharing my number':'Share my number for a callback'}}</button> }
+        <button (click)="edit(l)">{{selected===l.id ? 'Cancel' : owner ? 'Update lead':'Give feedback'}}</button>
+        @if (selected===l.id) {
+          <form (ngSubmit)="save(l)">
+            @if (owner) {
+              <label>Sales stage<select name="stage" [(ngModel)]="draft.stage">@for (s of stages; track s) {<option>{{s}}</option>}</select></label>
+              <label>Follow-up date<input name="date" type="date" [(ngModel)]="draft.followUp"></label>
+            } @else {
+              <label>What happened?<select name="outcome" [(ngModel)]="draft.outcome">@for (s of outcomes; track s) {<option>{{s}}</option>}</select></label>
+              @if (draft.outcome==='Purchased offline') { <label>Amount in ₹ (optional)<input name="amount" type="number" min="0" max="10000000" [(ngModel)]="draft.amount"></label> }
+              <label>Feedback shared with the shop<input name="feedback" maxlength="300" [(ngModel)]="draft.feedback"></label>
+            }
+            <button>Save update</button>
+          </form>
+        }
+      </article>
+    } @empty { <p>No matching enquiries yet.</p> }
+  }
+</main></ion-content>

@@ -12,7 +12,7 @@ import { bedOutline, personOutline, storefrontOutline, chevronForwardOutline } f
 })
 export class RoleSelectPage {
 
-  constructor(private navCtrl: NavController) {
+  constructor(public navCtrl: NavController) {
     addIcons({ bedOutline, personOutline, storefrontOutline, chevronForwardOutline });
   }
 

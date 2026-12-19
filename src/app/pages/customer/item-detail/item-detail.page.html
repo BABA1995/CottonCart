@@ -67,6 +67,10 @@
       <!-- Name -->
       <h1 class="item-name">{{ item.name }}</h1>
 
+      <div class="item-actions">
+        <button (click)="toggleSaved()">{{saved ? '♥ Saved product' : '♡ Save product'}}</button>
+        <button (click)="copyLink()">Copy link</button>
+      </div>
       <!-- Price -->
       <div class="price-row">
         <span class="price">₹{{ item.price | number:'1.0-0' }}</span>
@@ -139,6 +143,7 @@
         </div>
       </div>
 
+      <p class="tracking-note">Contact clicks create an enquiry. Calls and WhatsApp may show your number to the shop.</p>
     </div>
   </ng-container>
 
