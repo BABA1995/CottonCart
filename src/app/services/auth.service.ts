@@ -1,5 +1,5 @@
-import { environment } from '../../environments/environment';
-import { signInWithPhoneNumber, ConfirmationResult } from '@angular/fire/auth';
+import { environment, localOtp } from '../../environments/environment';
+import { RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from '@angular/fire/auth';
 import { Injectable, inject } from '@angular/core';
 import {
   Auth,
@@ -23,6 +23,11 @@ export class AuthService {
   currentUser$ = user(this.auth);
 
   readonly local = !environment.production && environment.firebase.projectId === 'demo-cottoncart';
+  readonly online = !environment.production && environment.firebase.projectId === 'cottoncart-dev';
+  readonly prefix = '+91';
+  private readonly shopPhone = '8976543210';
+  private readonly customerPhone = '9876543210';
+  get testPhone() { return localStorage.getItem('selectedRole') === 'shop' ? this.shopPhone : this.customerPhone; }
   private pending?: ConfirmationResult;
   private retryAt = 0;
   get cooldown() { return Math.max(0, Math.ceil((this.retryAt - Date.now()) / 1000)); }
@@ -30,17 +35,24 @@ export class AuthService {
   private attempts = 0;
 
   async requestCode(value: string) {
-    if (!this.local || !/^\d{10}$/.test(value) || Date.now() < this.retryAt) throw Error('Invalid number or cooldown');
+    if ((this.local && value==='0000000707') || (!this.local && !(this.online && value === this.testPhone)) || !/^\d{10}$/.test(value) || Date.now() < this.retryAt) throw Error('Invalid number or cooldown');
     this.pending = undefined;
-    const verifier = { type: 'recaptcha', verify: async () => 'emulator-only', _reset() {} };
-    this.pending = await signInWithPhoneNumber(this.auth, '+91' + value, verifier);
+    if (this.online) {
+      const verifier = new RecaptchaVerifier(this.auth, 'test-recaptcha', { size:'invisible' });
+      try { this.pending = await signInWithPhoneNumber(this.auth, this.prefix + value, verifier); }
+      finally { verifier.clear(); }
+    } else {
+      const verifier = { type:'recaptcha', verify:async ()=>'emulator-only', _reset() {} };
+      this.pending = await signInWithPhoneNumber(this.auth, this.prefix + value, verifier);
+    }
     this.retryAt = Date.now() + 30000;
     this.attempts = 0;
     this.expires = Date.now() + 300000;
+    return localOtp('+91' + value, this.pending.verificationId).catch(() => '');
   }
 
   async verifyCode(code: string) {
-    if (!this.local || !this.pending || Date.now() >= this.expires || ++this.attempts > 5) {
+    if ((!this.local && !this.online) || !this.pending || Date.now() >= this.expires || ++this.attempts > 5) {
       throw Error('Request a new code');
     }
     const { user } = await this.pending.confirm(code);
@@ -54,7 +66,8 @@ export class AuthService {
     const current = this.auth.currentUser;
     if (!current) return null;
     const token = await current.getIdTokenResult();
-    if (token.signInProvider === 'phone' && current.phoneNumber) return current;
+    if (token.signInProvider === 'phone' && current.phoneNumber &&
+        (!this.online || [this.prefix + this.shopPhone, this.prefix + this.customerPhone].includes(current.phoneNumber))) return current;
     await signOut(this.auth);
     return null;
   }
@@ -63,7 +76,7 @@ export class AuthService {
     const account = await this.verifiedUser();
     if (!account?.phoneNumber || !name.trim()) throw Error('Verification required');
     const profile: UserModel = {
-      uid: account.uid, role, name: name.trim(), email: '',
+      uid: account.uid, role: this.online ? (account.phoneNumber === this.prefix + this.shopPhone ? 'shop' : 'customer') : role, name: name.trim(), email: '',
       phone: account.phoneNumber.slice(-10), createdAt: new Date()
     };
     await setDoc(doc(this.firestore, 'users', account.uid), profile);
@@ -92,6 +105,10 @@ export class AuthService {
 
   async getUserProfile(uid: string): Promise<UserModel | null> {
     const snap = await getDoc(doc(this.firestore, 'users', uid));
+    if (snap.data()?.['disabled']) {
+      await this.logout();
+      throw Object.assign(Error('Account paused'),{code:'paused'});
+    }
     return snap.exists() ? (snap.data() as UserModel) : null;
   }
 

@@ -1,14 +1,81 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'phone'
+        && request.auth.token.phone_number == '+910000000707'
+        && get(/databases/$(database)/documents/adminAccess/$(request.auth.token.phone_number)).data.expires > request.time;
+    }
+    function enabled() {
+      return !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('disabled',false);
+    }
+    function decision(fields) {
+      return admin() && request.resource.data.reviewedAt == request.time
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 300
+        && request.resource.data.reason.matches('(?s).*[^[:space:]].*')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields.concat(['reason','reviewedAt']));
+    }
+    match /adminAccess/{key} { allow get: if admin() && key == '+910000000707'; }
+    match /audit/{entry} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.at == request.time
+        && request.resource.data.actor == request.auth.uid
+        && request.resource.data.keys().hasOnly(['at','actor','action','target','reason','subject']);
+    }
+    match /{path=**}/items/{itemId} { allow read: if admin(); }
+    match /cases/{caseId} {
+      function involved(o) {
+        return (role('customer') && self(o.customerId)) || owner(o.shopId);
+      }
+      allow read: if admin() || (phoneSession() && enabled() && resource.data.reporter == request.auth.uid);
+      allow create: if phoneSession() && enabled() && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.keys().hasOnly(['orderId','reporter','message','status','createdAt'])
+        && request.resource.data.status == 'Open' && request.resource.data.createdAt == request.time
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.message.size() > 0
+        && involved(get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data);
+      allow update: if decision(['status'])
+        && ((resource.data.status in ['Open','Resolved'] && request.resource.data.status=='Investigating')
+          || (resource.data.status=='Investigating' && request.resource.data.status=='Resolved'));
+    }
+    match /users/{uid} {
+      allow read: if admin();
+      allow update: if decision(['disabled']) && resource.data.role=='customer' && request.resource.data.disabled is bool;
+    }
+    match /paymentSettings/{uid} {
+      allow read: if admin();
+      allow update: if decision(['reviewed']) && request.resource.data.reviewed is bool;
+    }
+    match /deletionRequests/{uid} { allow read: if admin(); }
+    match /orders/{id} { allow read: if admin(); }
+    match /leads/{id} { allow read: if admin(); }
+    match /visits/{id} { allow read: if admin(); }
+    match /shops/{uid} {
+      allow read: if admin();
+      allow update: if decision(['reviewState','isActive'])
+        && request.resource.data.reviewState in ['approved','rejected','suspended','inactive']
+        && request.resource.data.isActive == (request.resource.data.reviewState=='approved')
+        && request.resource.data.isActive == existsAfter(/databases/$(database)/documents/listings/$(uid));
+      match /items/{id} {
+        allow update: if decision(['blocked','isActive']) && request.resource.data.blocked is bool
+          && request.resource.data.isActive == false;
+      }
+    }
+    match /listings/{uid} {
+      allow create,update: if admin() && request.resource.data.isActive == true
+        && getAfter(/databases/$(database)/documents/shops/$(uid)).data.isActive == true
+        && request.resource.data.keys().hasOnly(['name','city','state','pincode','locality','hours','deliveryKm',
+          'minPrice','maxPrice','tags','imageUrl','lat','lng','isActive','rating','totalOrders','reviewCount']);
+      allow delete: if admin() && !getAfter(/databases/$(database)/documents/shops/$(uid)).data.isActive;
+    }
     function phoneSession() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'phone';
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'phone' && request.auth.token.phone_number != '+910000000707';
     }
     function self(uid) {
       return phoneSession() && request.auth.uid == uid;
     }
     function role(value) {
-      return phoneSession() &&
+      return phoneSession() && enabled() &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == value;
     }
     function owner(uid) {
@@ -20,7 +87,7 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow get: if self(uid);
-      allow update: if self(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+      allow update: if self(uid) && enabled() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0;
 
       allow create: if self(uid) && request.resource.data.uid == uid
@@ -61,24 +128,32 @@ service cloud.firestore {
           'state','ownerName','pincode','lat','lng','tags','minPrice','maxPrice','imageUrl',
           'isActive','totalOrders','reviewCount','rating','createdAt']);
       allow update: if owner(shopId) && request.resource.data.isActive == false
+        && !(resource.data.get('reviewState','pending') in ['suspended','inactive'])
+        && request.resource.data.get('reviewState','pending') == 'pending'
+        && !request.resource.data.keys().hasAny(['reason','reviewedAt'])
         && !existsAfter(/databases/$(database)/documents/listings/$(shopId))
         && request.resource.data.get('locality','') is string
         && request.resource.data.get('locality','').size() <= 60
         && request.resource.data.diff(resource.data).affectedKeys()
-        .hasOnly(['locality','hours','deliveryKm','isActive','name','ownerName','phone','email','address','city','state','pincode',
+        .hasOnly(['reviewState','reason','reviewedAt','locality','hours','deliveryKm','isActive','name','ownerName','phone','email','address','city','state','pincode',
           'lat','lng','tags','minPrice','maxPrice','imageUrl']);
 
       match /items/{item} {
         allow read: if owner(shopId) || (activeShop(shopId)
           && resource.data.isActive == true);
-        allow create, update: if owner(shopId) && exists(/databases/$(database)/documents/shops/$(shopId))
-          && request.resource.data.keys().hasOnly(['name','category','description','images','price','sizeLabel',
+        allow create, update: if owner(shopId) && (resource == null || !resource.data.get('blocked',false))
+          && !request.resource.data.get('blocked',false)
+          && (resource == null
+            ? !request.resource.data.keys().hasAny(['reason','reviewedAt','blocked'])
+            : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['reason','reviewedAt','blocked']))
+          && exists(/databases/$(database)/documents/shops/$(shopId))
+          && request.resource.data.keys().hasOnly(['reason','reviewedAt','blocked','name','category','description','images','price','sizeLabel',
             'fabricType','hasFilling','stockCount','isActive','tags','mrp','fabricGsm','threadCount','fabricMetersUsed',
             'color','careInstructions','cottonType','fillWeightKg','shopId','createdAt','updatedAt'])
           && request.resource.data.shopId == shopId
           && request.resource.data.price is number && request.resource.data.price >= 0
           && request.resource.data.isActive is bool;
-        allow delete: if owner(shopId);
+        allow delete: if owner(shopId) && !resource.data.get('blocked',false);
       }
     }
 
@@ -146,7 +221,12 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/leads/$(d.leadId)).data.actions.order == request.time
           && d.quantity is int && d.quantity >= 1 && d.quantity <= 10
           && d.deliveryAddress is string && d.deliveryPhone is string
-          && d.status == 'pending' && d.createdAt == request.time && d.updatedAt == request.time;
+          && d.mattressType in ['custom','spring','foam','coir'] && d.size in ['Single','Double','Queen','King','Custom']
+          && (d.size == 'Custom'
+            ? (d.customLength is number && d.customLength > 0 && d.customWidth is number && d.customWidth > 0
+              && d.customThickness is number && d.customThickness > 0)
+            : !d.keys().hasAny(['customLength','customWidth','customThickness']))
+          && d.status == (custom(d) ? 'requested' : 'pending') && d.createdAt == request.time && d.updatedAt == request.time;
       }
       function nextStatus(old, next) {
         return (old == 'pending' && next in ['confirmed','cancelled'])
@@ -154,12 +234,106 @@ service cloud.firestore {
           || (old == 'in_progress' && next in ['ready','cancelled'])
           || (old == 'ready' && next in ['delivered','cancelled']);
       }
+      function custom(d) {
+        return d.mattressType == 'custom' || d.size == 'Custom';
+      }
+      function statusOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt','history']);
+      }
+      function sellerStep(old,d,keys) {
+        return (old.status in ['requested','pending','revision'] && d.status == 'quoted'
+            && keys.hasOnly(['status','updatedAt','quotePaise','quotedAt','terms','deliveryDays','validMinutes'])
+            && d.validMinutes is int && d.validMinutes in [1,1440,4320,10080,20160,43200]
+            && d.quotePaise is int && d.quotePaise >= 100 && d.quotePaise <= 1000000000
+            && d.deliveryDays is int && d.deliveryDays >= 1 && d.deliveryDays <= 365
+            && d.terms is string && d.terms.size() <= 400 && d.quotedAt == request.time)
+          || (old.status == 'reported' && d.status == 'accepted' && statusOnly())
+          || (old.status == 'reported' && d.status == 'confirmed'
+            && keys.hasOnly(['status','updatedAt','receivedAt']) && d.receivedAt == request.time)
+          || (old.status in ['confirmed','in_progress'] && old.receivedAt is timestamp
+            && d.status != 'cancelled' && nextStatus(old.status,d.status) && statusOnly());
+      }
+      function buyerStep(old,d,keys) {
+        return (old.status == 'quoted' && d.status == 'declined' && statusOnly())
+          || (old.status == 'quoted' && d.status == 'accepted'
+            && request.time < old.quotedAt + duration.value(old.get('validMinutes',10080),'m')
+            && keys.hasOnly(['status','updatedAt','acceptedAt']) && d.acceptedAt == request.time)
+          || (old.status == 'accepted' && d.status == 'reported'
+            && keys.hasOnly(['status','updatedAt','paymentRef','reportedAt','advancePaise'])
+            && d.paymentRef is string && d.paymentRef.matches('[A-Za-z0-9-]{4,32}')
+            && d.paymentRef != old.get('paymentRef','') && d.reportedAt == request.time
+            && d.advancePaise is int
+            && d.advancePaise * 10 <= old.quotePaise * 3 + 5
+            && d.advancePaise * 10 > old.quotePaise * 3 - 5);
+      }
+      function reportBalance(old,d,keys) {
+        return old.status == 'ready' && old.receivedAt is timestamp
+          && d.status == 'balance_reported'
+          && keys.hasOnly(['status','updatedAt','balanceRef','balancePaise','balanceReportedAt'])
+          && d.balanceReportedAt == request.time
+          && d.balanceRef is string && d.balanceRef.matches('[A-Za-z0-9-]{4,32}')
+          && d.balanceRef.lower() != old.paymentRef.lower()
+          && d.balanceRef.lower() != old.get('balanceRef','').lower()
+          && d.balancePaise is int && d.balancePaise == old.quotePaise - old.advancePaise;
+      }
+      function verifyBalance(old,d,keys) {
+        return (old.status == 'balance_reported' && d.status == 'ready' && statusOnly())
+          || (old.status == 'balance_reported' && d.status == 'paid'
+            && keys.hasOnly(['status','updatedAt','balanceReceivedAt'])
+            && d.balanceReceivedAt == request.time)
+          || (old.status == 'paid' && d.status == 'delivered'
+            && old.balanceReceivedAt is timestamp && statusOnly());
+      }
+      function historyOk(old,d) {
+        let detail = old.status == 'quoted' ? old.terms
+          : old.status == 'revision' ? old.changeNote
+          : old.status == 'reported' ? old.paymentRef
+          : old.status == 'balance_reported' ? old.balanceRef
+          : old.status == 'refund_requested' ? old.cancelReason
+          : old.status == 'refund_sent' ? old.refundRef
+          : old.status == 'refund_issue' ? old.refundIssue : '';
+        let event = {'status':old.status, 'at':old.updatedAt, 'price':old.get('quotePaise',0),
+          'days':old.get('deliveryDays',0),'minutes':old.get('validMinutes',10080),'detail':detail};
+        return d.history == old.get('history',[]).concat([event]);
+      }
+      function noteOk(note) {
+        return note is string && note.size() <= 300 && note.matches('(?s).*[^[:space:]].*');
+      }
+      function changeStep(old,d,keys,buyer,seller) {
+        return (buyer && old.status == 'quoted' && d.status == 'revision'
+            && keys.hasOnly(['status','updatedAt','changeNote']) && noteOk(d.changeNote))
+          || (buyer && (old.status in ['quoted','revision']
+              || (old.status == 'accepted' && !('paymentRef' in old)))
+            && d.status == 'cancelled' && statusOnly())
+          || (buyer && (old.status in ['reported','confirmed']
+              || (old.status == 'accepted' && 'paymentRef' in old))
+            && d.status == 'refund_requested' && noteOk(d.cancelReason)
+            && keys.hasOnly(['status','updatedAt','cancelReason']))
+          || (seller && old.status in ['refund_requested','refund_issue'] && d.status == 'refund_sent'
+            && keys.hasOnly(['status','updatedAt','refundPaise','refundRef'])
+            && d.refundPaise is int && d.refundPaise == old.advancePaise
+            && d.refundRef is string && d.refundRef.matches('[A-Za-z0-9-]{4,32}')
+            && d.refundRef.lower() != old.paymentRef.lower()
+            && d.refundRef.lower() != old.get('refundRef','').lower())
+          || (buyer && old.status == 'refund_sent' && d.status == 'refund_issue'
+            && keys.hasOnly(['status','updatedAt','refundIssue']) && noteOk(d.refundIssue))
+          || (buyer && old.status == 'refund_sent' && d.status == 'refunded' && statusOnly());
+      }
+      function customStep(old,d) {
+        let buyer = self(old.customerId) && role('customer');
+        let seller = owner(old.shopId);
+        let keys = d.diff(old).affectedKeys().difference(['history'].toSet());
+        return historyOk(old,d) && (((buyer || seller) && old.status in ['requested','pending'] && d.status == 'cancelled' && statusOnly())
+          || (seller && (sellerStep(old,d,keys) || verifyBalance(old,d,keys)))
+          || (buyer && (buyerStep(old,d,keys) || reportBalance(old,d,keys)))
+          || changeStep(old,d,keys,buyer,seller));
+      }
       allow create: if validOrder(request.resource.data);
       allow read: if (role('customer') && self(resource.data.customerId)) || owner(resource.data.shopId);
-      allow update: if owner(resource.data.shopId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
-        && request.resource.data.updatedAt == request.time
-        && nextStatus(resource.data.status, request.resource.data.status);
+      allow update: if request.resource.data.updatedAt == request.time
+        && (custom(resource.data) ? customStep(resource.data, request.resource.data)
+          : (owner(resource.data.shopId) && statusOnly() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['history'])
+            && nextStatus(resource.data.status, request.resource.data.status)));
     }
     // All other paths and operations are denied by default.
   }

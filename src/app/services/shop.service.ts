@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Auth } from '@angular/fire/auth';
 import { Injectable, inject } from '@angular/core';
 import {
@@ -6,7 +7,7 @@ import {
   collectionData,
   doc,
   docData,
-  getDoc,
+  getDoc, deleteField,
   setDoc, writeBatch,
   query,
   where,
@@ -65,8 +66,23 @@ export class ShopService {
     return { id: snap.id, ...snap.data() } as ShopModel;
   }
 
+  private readonly online = environment.firebase.projectId === 'cottoncart-dev';
+  private async publishTestShop(uid: string, shop: Partial<ShopModel>) {
+    const batch = writeBatch(this.firestore);
+    batch.set(doc(this.firestore,'shops',uid),{...shop,uid,isActive:true},{merge:true});
+    const listing = {
+      name:shop.name,city:shop.city,state:shop.state,pincode:shop.pincode,
+      locality:shop.locality || '',hours:shop.hours || '',deliveryKm:shop.deliveryKm || 0,
+      minPrice:shop.minPrice || 0,maxPrice:shop.maxPrice || 0,tags:shop.tags || [],imageUrl:shop.imageUrl || '',
+      lat: Math.round((shop.lat||0)*50)/50,lng:Math.round((shop.lng||0)*50)/50,isActive:true
+    };
+    batch.set(doc(this.firestore,'listings',uid),listing);
+    await batch.commit();
+  }
+
   /** Shop owner: create or update their shop document */
   async setupShop(uid: string, data: Partial<ShopModel>): Promise<void> {
+    if (this.online) return this.publishTestShop(uid, { ...data, rating:0, reviewCount:0, totalOrders:0, createdAt:new Date() });
     const ref = doc(this.firestore, 'shops', uid);
     await setDoc(ref, {
       ...data,
@@ -81,7 +97,7 @@ export class ShopService {
 
   async paymentInfo(uid: string) {
     const snap = await getDoc(doc(this.firestore,'paymentSettings',uid));
-    return snap.data() as {upi:string; reviewed:boolean} | undefined;
+    return snap.data() as {upi:string; reviewed:boolean;reason?:string} | undefined;
   }
 
   async savePayment(uid: string, upi: string) {
@@ -89,8 +105,12 @@ export class ShopService {
   }
 
   async revise(uid: string, changes: Partial<ShopModel>) {
+    if (this.online) {
+      const existing = (await getDoc(doc(this.firestore,'shops',uid))).data();
+      return this.publishTestShop(uid,{...existing,...changes});
+    }
     const batch = writeBatch(this.firestore);
-    batch.update(doc(this.firestore, 'shops', uid), { ...changes, isActive: false });
+    batch.update(doc(this.firestore, 'shops', uid), { ...changes, reviewState:"pending", reason:deleteField(),reviewedAt:deleteField(),isActive: false });
     batch.delete(doc(this.firestore, 'listings', uid));
     await batch.commit();
   }

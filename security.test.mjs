@@ -1,3 +1,4 @@
+import { checkQuotes } from './quote.test.mjs';
 import { review } from './review-shop.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ setLogLevel('silent');
 const denied = promise => assert.rejects(promise, { code: 'permission-denied' });
 const projectId = 'demo-cottoncart';
 
-test('CottonCart V0.3 local access controls', { timeout: 60000 }, async t => {
+test('CottonCart V0.7 local access controls', { timeout: 60000 }, async t => {
   async function client(role) {
     const name = randomUUID();
     const app = initializeApp({ projectId, apiKey: 'demo-cottoncart-local-only' }, name);
@@ -152,7 +153,7 @@ test('CottonCart V0.3 local access controls', { timeout: 60000 }, async t => {
   });
 
   await t.test('only a customer can submit their own pending order', async () => {
-    const data = { customerId: c.uid, shopId: shop.uid, quantity: 1, status: 'pending',
+    const data = { customerId: c.uid, shopId: shop.uid, quantity: 1, mattressType:'foam',size:'Double',status: 'pending',
       deliveryAddress: 'Test address', deliveryPhone: '0000000000',
       createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
     await denied(setDoc(order(other), data));
@@ -184,6 +185,7 @@ test('CottonCart V0.3 local access controls', { timeout: 60000 }, async t => {
     await denied(change(shop, 'cancelled'));
     await denied(deleteDoc(order(c)));
   });
+  await t.test('custom quote, correction, 30% rounding, balance correction and delivery gate',()=>checkQuotes(c,shop,other,'Demo',true));
   await t.test('profile edits withdraw listings and products until reapproved', async () => {
     const batch = writeBatch(shop.db);
     batch.update(store(shop),{isActive:false,hours:'9–5'});

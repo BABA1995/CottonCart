@@ -219,7 +219,7 @@
       </ion-item>
     </div>
 
-    <!-- ── Order Summary ──────────────────────── -->
+    <!-- ── {{ custom ? 'Request summary' : 'Order summary' }} ──────────────────────── -->
     <div class="summary-card">
       <h3>Order Summary</h3>
       <div class="summary-row">
@@ -255,7 +255,9 @@
         <span class="val">{{ shopName }}</span>
       </div>
       <p class="price-note">
-        💬 The shop will contact you with the final price after reviewing your order.
+        @if (custom) {
+          Request a free quote. After you accept, pay 30% directly to the shop before work starts. The remaining balance is due on delivery. Test only. Do not send money.
+        } @else { The shop will contact you with the final price. }
       </p>
     </div>
 
@@ -264,11 +266,11 @@
       expand="block"
       class="submit-btn"
       (click)="placeOrder()"
-      [disabled]="loading">
+      [disabled]="loading || loadingShop">
       <ion-spinner *ngIf="loading" name="crescent" color="light"></ion-spinner>
       <ng-container *ngIf="!loading">
         <ion-icon name="receipt-outline" slot="start"></ion-icon>
-        Place Order
+        {{ custom ? 'Request quotation' : 'Place Order' }}
       </ng-container>
     </ion-button>
 

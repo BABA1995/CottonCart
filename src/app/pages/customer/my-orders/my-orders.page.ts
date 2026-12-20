@@ -1,3 +1,6 @@
+import { orderLabel } from '../../../models/order.model';
+import { QuotePanel } from '../../../quote-panel';
+import { customized } from '../../../models/order.model';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DatePipe, TitleCasePipe } from '@angular/common';
 import {
@@ -26,6 +29,7 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   styleUrls: ['./my-orders.page.scss'],
   standalone: true,
   imports: [
+    QuotePanel,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonSpinner,
     IonRefresher, IonRefresherContent,
@@ -34,11 +38,14 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   ],
 })
 export class MyOrdersPage implements OnInit, OnDestroy {
+  readonly labelFor = orderLabel;
 
   orders: OrderModel[] = [];
   loading              = true;
   expandedId: string | null = null;   // which order card is expanded
 
+  readonly custom = customized;
+  readonly byId = (_:number,o:OrderModel) => o.id;
   readonly statusLabels = ORDER_STATUS_LABELS;
   readonly statusColors = ORDER_STATUS_COLORS;
 

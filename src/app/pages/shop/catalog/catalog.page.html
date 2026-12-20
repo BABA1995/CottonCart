@@ -58,7 +58,7 @@
           <ion-icon name="image-outline"></ion-icon>
         </div>
         <div class="discount-badge" *ngIf="discountPct(item) > 0">{{ discountPct(item) }}% off</div>
-        <div class="inactive-overlay" *ngIf="!item.isActive">Hidden</div>
+        <div class="inactive-overlay" *ngIf="!item.isActive">{{item.blocked?'Hidden by admin':'Hidden'}}</div>
       </div>
 
       <!-- Info -->
@@ -78,17 +78,18 @@
           <span class="mrp" *ngIf="item.mrp && item.mrp > item.price">₹{{ item.mrp | number:'1.0-0' }}</span>
         </div>
 
+        <p *ngIf="item.blocked">{{item.reason}}</p>
         <!-- Actions -->
         <div class="action-row">
-          <button class="act-btn toggle-btn" (click)="toggleActive(item)" [disabled]="updatingId === item.id">
+          <button class="act-btn toggle-btn" *ngIf="!item.blocked" (click)="toggleActive(item)" [disabled]="updatingId === item.id">
             <ion-icon [name]="item.isActive ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
             {{ item.isActive ? 'Hide' : 'Show' }}
           </button>
-          <button class="act-btn edit-btn" (click)="goEditItem(item)">
+          <button class="act-btn edit-btn" *ngIf="!item.blocked" (click)="goEditItem(item)">
             <ion-icon name="create-outline"></ion-icon>
             Edit
           </button>
-          <button class="act-btn delete-btn" (click)="confirmDelete(item)">
+          <button class="act-btn delete-btn" *ngIf="!item.blocked" (click)="confirmDelete(item)">
             <ion-icon name="trash-outline"></ion-icon>
           </button>
         </div>

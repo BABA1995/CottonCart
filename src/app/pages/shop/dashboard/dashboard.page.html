@@ -156,7 +156,8 @@
     <!-- Greeting -->
     <div class="greeting">
       <h2>Welcome, {{ ownerName }} 👋</h2>
-      <p>{{ myShop.city }} · {{ myShop.phone }}<br>{{ myShop.isActive ? 'Published' : 'Private · Awaiting approval' }}</p>
+      <p>{{ myShop.city }} · {{ myShop.phone }}<br>{{ myShop.isActive ? 'Published' : ('Private · ' + (myShop.reviewState || 'Awaiting approval')) }}</p>
+      @if(myShop.reason){<p>{{myShop.reason}}</p>}
     </div>
 
     <!-- Stats Row -->
@@ -215,7 +216,7 @@
               <span class="order-info">{{ order.mattressType }} · {{ order.size }} · {{ order.customerName }}</span>
             </div>
             <span class="status-pill" [attr.data-status]="order.status">
-              {{ statusLabels[order.status] }}
+              {{ labelFor(order) }}
             </span>
           </div>
         </ion-card-content>

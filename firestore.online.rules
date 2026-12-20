@@ -1,0 +1,226 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function phoneSession() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'phone' && request.auth.token.phone_number in ['+919876543210','+918976543210'];
+    }
+    function self(uid) {
+      return phoneSession() && request.auth.uid == uid;
+    }
+    function role(value) {
+      return phoneSession() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == value;
+    }
+    function owner(uid) {
+      return self(uid) && role('shop');
+    }
+    function activeShop(id) {
+      return get(/databases/$(database)/documents/shops/$(id)).data.isActive == true;
+    }
+
+    match /users/{uid} {
+      allow get: if self(uid);
+      allow update: if self(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0;
+
+      allow create: if self(uid) && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','name','email','phone','role','createdAt'])
+        && request.resource.data.role == (request.auth.token.phone_number == '+918976543210' ? 'shop' : 'customer')
+        && request.resource.data.email == request.auth.token.get('email','')
+        && request.auth.token.phone_number == '+91' + request.resource.data.phone
+        && request.resource.data.name is string && request.resource.data.phone is string
+        && request.resource.data.createdAt is timestamp;
+      // Role changes, listing users and deleting profiles are not client operations.
+    }
+
+    match /paymentSettings/{uid} {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['upi','reviewed'])
+        && request.resource.data.upi is string && request.resource.data.upi.matches('[A-Za-z0-9._-]+@demo')
+        && request.resource.data.reviewed == false;
+    }
+    match /deletionRequests/{uid} {
+      allow get: if self(uid);
+      allow create: if self(uid) && request.resource.data.keys().hasOnly(['requestedAt'])
+        && request.resource.data.requestedAt == request.time;
+    }
+    // Dev project only. The test shop publishes a public listing.
+    match /listings/{shopId} {
+      allow read: if true;
+      allow create, update: if owner(shopId) && request.resource.data.keys().hasOnly(['name','city','state','pincode','locality','hours','deliveryKm','minPrice','maxPrice','tags','imageUrl','lat','lng','isActive']) && request.resource.data.isActive == true && getAfter(/databases/$(database)/documents/shops/$(shopId)).data.isActive == true;
+    }
+    // These legacy records include precise location and phone. Never allow guest reads.
+    match /shops/{shopId} {
+      allow read: if owner(shopId) || (role('customer') && resource.data.isActive == true);
+      allow create: if owner(shopId) && request.resource.data.uid == shopId
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.isActive == true
+        && request.resource.data.totalOrders == 0 && request.resource.data.rating == 0
+        && request.resource.data.reviewCount == 0
+        && request.resource.data.keys().hasOnly(['uid','name','phone','email','address','city',
+          'state','ownerName','pincode','lat','lng','tags','minPrice','maxPrice','imageUrl',
+          'isActive','totalOrders','reviewCount','rating','createdAt']);
+      allow update: if owner(shopId) && request.resource.data.isActive == true
+        && request.resource.data.get('locality','') is string
+        && request.resource.data.get('locality','').size() <= 60
+        && request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['locality','hours','deliveryKm','isActive','name','ownerName','phone','email','address','city','state','pincode',
+          'lat','lng','tags','minPrice','maxPrice','imageUrl']);
+
+      match /items/{item} {
+        allow read: if owner(shopId) || (activeShop(shopId)
+          && resource.data.isActive == true);
+        allow create, update: if owner(shopId) && exists(/databases/$(database)/documents/shops/$(shopId))
+          && request.resource.data.keys().hasOnly(['name','category','description','images','price','sizeLabel',
+            'fabricType','hasFilling','stockCount','isActive','tags','mrp','fabricGsm','threadCount','fabricMetersUsed',
+            'color','careInstructions','cottonType','fillWeightKg','shopId','createdAt','updatedAt'])
+          && request.resource.data.shopId == shopId
+          && request.resource.data.price is number && request.resource.data.price >= 0
+          && request.resource.data.isActive is bool;
+        allow delete: if owner(shopId);
+      }
+    }
+
+    match /visits/{id} {
+      allow create: if role('customer') && request.resource.data.keys().hasOnly(['shopId','itemId','source','kind','createdAt'])
+        && request.resource.data.kind in ['shop','product']
+        && request.resource.data.itemId is string && request.resource.data.itemId.size() <= 128
+        && request.resource.data.source.matches('[a-zA-Z0-9_-]{1,32}')
+        && request.resource.data.createdAt == request.time && activeShop(request.resource.data.shopId);
+      allow read: if owner(resource.data.shopId);
+    }
+
+    match /leads/{id} {
+      function participant(d) {
+        return (role('customer') && self(d.customerId)) || owner(d.shopId);
+      }
+      function activity(d, previous) {
+        let changed = d.actions.diff(previous).affectedKeys();
+        return d.lastAt == request.time && activeShop(d.shopId)
+          && d.product is string && d.product.size() <= 120
+          && changed.size() == 1 && d.actions.keys().hasAll(previous.keys())
+          && d.actions.keys().hasOnly(['call','reveal','whatsapp','directions','custom','order'])
+          && (d.actions.get('call',null) == request.time || d.actions.get('reveal',null) == request.time
+            || d.actions.get('whatsapp',null) == request.time || d.actions.get('directions',null) == request.time
+            || d.actions.get('custom',null) == request.time || d.actions.get('order',null) == request.time);
+      }
+      function customerEdit(d, fields) {
+        return (fields.hasOnly(['actions','product','lastAt']) && activity(d,resource.data.actions))
+          || (fields.hasOnly(['contact']) && d.contact in ['',request.auth.token.phone_number])
+          || (fields.hasOnly(['outcome','amount','feedback'])
+            && d.outcome in ['Still discussing','Purchased offline','Did not buy','No response','Report a problem']
+            && d.amount is number && d.amount >= 0 && d.amount <= 10000000
+            && (d.outcome == 'Purchased offline' || d.amount == 0)
+            && d.feedback is string && d.feedback.size() <= 300);
+      }
+      function sellerEdit(d, fields) {
+        return fields.hasOnly(['stage','followUp']) && d.stage in
+          ['New','Contacted','Quotation shared','Negotiating','Converted','Lost','No response','Closed']
+          && d.followUp is string && d.followUp.size() <= 10;
+      }
+      allow get: if (resource == null && role('customer') && id.matches(request.auth.uid + '_.*'))
+        || participant(resource.data);
+      allow list: if participant(resource.data);
+      allow create: if role('customer') && self(request.resource.data.customerId)
+        && id == request.auth.uid + '_' + request.resource.data.shopId
+        && request.resource.data.keys().hasOnly(['customerId','shopId','shopName','reference','createdAt','lastAt','actions','product','source'])
+        && request.resource.data.shopName == get(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.name
+        && request.resource.data.reference.matches('CC-[A-F0-9]{8}-[A-F0-9]{4}')
+        && request.resource.data.source.matches('[a-zA-Z0-9_-]{1,32}')
+        && request.resource.data.createdAt == request.time && activity(request.resource.data,{});
+      allow update: if (owner(resource.data.shopId)
+          && sellerEdit(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()))
+        || (role('customer') && self(resource.data.customerId)
+          && customerEdit(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()));
+    }
+
+    match /orders/{orderId} {
+      function validOrder(d) {
+        return role('customer') && self(d.customerId) && d.shopId is string && activeShop(d.shopId)
+          && d.keys().hasOnly(['customerId','customerName','customerPhone','shopId','shopName',
+            'mattressType','size','customLength','customWidth','customThickness','fabricType',
+            'cottonType','cottonWeightKg','quantity','deliveryName','deliveryPhone',
+            'deliveryAddress','deliveryCity','deliveryPincode','notes','leadId','status','createdAt','updatedAt'])
+          && d.leadId == d.customerId + '_' + d.shopId
+          && getAfter(/databases/$(database)/documents/leads/$(d.leadId)).data.actions.order == request.time
+          && d.quantity is int && d.quantity >= 1 && d.quantity <= 10
+          && d.deliveryAddress is string && d.deliveryPhone is string
+          && d.mattressType in ['custom','spring','foam','coir'] && d.size in ['Single','Double','Queen','King','Custom']
+          && (d.size == 'Custom'
+            ? (d.customLength is number && d.customLength > 0 && d.customWidth is number && d.customWidth > 0
+              && d.customThickness is number && d.customThickness > 0)
+            : !d.keys().hasAny(['customLength','customWidth','customThickness']))
+          && d.status == (custom(d) ? 'requested' : 'pending') && d.createdAt == request.time && d.updatedAt == request.time;
+      }
+      function nextStatus(old, next) {
+        return (old == 'pending' && next in ['confirmed','cancelled'])
+          || (old == 'confirmed' && next in ['in_progress','cancelled'])
+          || (old == 'in_progress' && next in ['ready','cancelled'])
+          || (old == 'ready' && next in ['delivered','cancelled']);
+      }
+      function custom(d) {
+        return d.mattressType == 'custom' || d.size == 'Custom';
+      }
+      function statusOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
+      }
+      function sellerStep(old,d,keys) {
+        return (old.status in ['requested','pending'] && d.status == 'quoted'
+            && keys.hasOnly(['status','updatedAt','quotePaise','quotedAt','terms','deliveryDays'])
+            && d.quotePaise is int && d.quotePaise >= 100 && d.quotePaise <= 1000000000
+            && d.deliveryDays is int && d.deliveryDays >= 1 && d.deliveryDays <= 365
+            && d.terms is string && d.terms.size() <= 400 && d.quotedAt == request.time)
+          || (old.status == 'reported' && d.status == 'accepted' && statusOnly())
+          || (old.status == 'reported' && d.status == 'confirmed'
+            && keys.hasOnly(['status','updatedAt','receivedAt']) && d.receivedAt == request.time)
+          || (old.status in ['confirmed','in_progress'] && old.receivedAt is timestamp
+            && d.status != 'cancelled' && nextStatus(old.status,d.status) && statusOnly());
+      }
+      function buyerStep(old,d,keys) {
+        return (old.status == 'quoted' && d.status == 'declined' && statusOnly())
+          || (old.status == 'quoted' && d.status == 'accepted'
+            && keys.hasOnly(['status','updatedAt','acceptedAt']) && d.acceptedAt == request.time)
+          || (old.status == 'accepted' && d.status == 'reported'
+            && keys.hasOnly(['status','updatedAt','paymentRef','reportedAt','advancePaise'])
+            && d.paymentRef is string && d.paymentRef.matches('[A-Za-z0-9-]{4,32}')
+            && d.paymentRef != old.get('paymentRef','') && d.reportedAt == request.time
+            && d.advancePaise is int
+            && d.advancePaise * 10 <= old.quotePaise * 3 + 5
+            && d.advancePaise * 10 > old.quotePaise * 3 - 5);
+      }
+      function reportBalance(old,d,keys) {
+        return old.status == 'ready' && old.receivedAt is timestamp
+          && d.status == 'balance_reported'
+          && keys.hasOnly(['status','updatedAt','balanceRef','balancePaise','balanceReportedAt'])
+          && d.balanceReportedAt == request.time
+          && d.balanceRef is string && d.balanceRef.matches('[A-Za-z0-9-]{4,32}')
+          && d.balanceRef.lower() != old.paymentRef.lower()
+          && d.balanceRef.lower() != old.get('balanceRef','').lower()
+          && d.balancePaise is int && d.balancePaise == old.quotePaise - old.advancePaise;
+      }
+      function verifyBalance(old,d,keys) {
+        return (old.status == 'balance_reported' && d.status == 'ready' && statusOnly())
+          || (old.status == 'balance_reported' && d.status == 'paid'
+            && keys.hasOnly(['status','updatedAt','balanceReceivedAt'])
+            && d.balanceReceivedAt == request.time)
+          || (old.status == 'paid' && d.status == 'delivered'
+            && old.balanceReceivedAt is timestamp && statusOnly());
+      }
+      function customStep(old,d) {
+        let buyer = self(old.customerId) && role('customer');
+        let seller = owner(old.shopId);
+        let keys = d.diff(old).affectedKeys();
+        return ((buyer || seller) && old.status in ['requested','pending'] && d.status == 'cancelled' && statusOnly())
+          || (seller && (sellerStep(old,d,keys) || verifyBalance(old,d,keys)))
+          || (buyer && (buyerStep(old,d,keys) || reportBalance(old,d,keys)));
+      }
+      allow create: if validOrder(request.resource.data);
+      allow read: if (role('customer') && self(resource.data.customerId)) || owner(resource.data.shopId);
+      allow update: if request.resource.data.updatedAt == request.time
+        && (custom(resource.data) ? customStep(resource.data, request.resource.data)
+          : (owner(resource.data.shopId) && statusOnly()
+            && nextStatus(resource.data.status, request.resource.data.status)));
+    }
+    // All other paths and operations are denied by default.
+  }
+}

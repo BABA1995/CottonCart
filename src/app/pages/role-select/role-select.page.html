@@ -44,5 +44,6 @@
     <!-- Footer note -->
     <button class="guest-link" (click)="navCtrl.navigateForward('/customer')">Browse shops as a guest →</button>
 
+    @if(local){<a href="/admin" class="footer-note">Local admin sign-in</a>}
   </div>
 </ion-content>

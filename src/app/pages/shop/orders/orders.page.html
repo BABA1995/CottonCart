@@ -41,7 +41,7 @@
   <!-- Orders -->
   <div class="orders-list" *ngIf="!loading && filteredOrders.length > 0">
 
-    <ion-card *ngFor="let order of filteredOrders" class="order-card">
+    <ion-card *ngFor="let order of filteredOrders; trackBy: byId" class="order-card">
       <ion-card-content>
 
         <!-- ── Top Row ──────────────────────────── -->
@@ -51,7 +51,7 @@
             <span class="order-date">{{ (order.createdAt | date:'d MMM, h:mm a') || '—' }}</span>
           </div>
           <span class="status-pill" [attr.data-status]="order.status">
-            {{ statusLabels[order.status] }}
+            {{ labelFor(order) }}
           </span>
         </div>
 
@@ -74,6 +74,8 @@
           </div>
         </div>
 
+        @if (custom(order)) { <app-quote-panel [order]="order" [seller]="true" /> }
+
         <!-- ── Expanded Details ────────────────── -->
         <div class="expanded" *ngIf="expandedId === order.id">
           <div class="divider"></div>
@@ -92,7 +94,7 @@
         </button>
 
         <!-- ── Action Buttons ─────────────────── -->
-        <div class="action-row" *ngIf="order.status !== 'delivered' && order.status !== 'cancelled'">
+        <div class="action-row" *ngIf="(!custom(order) || (!!order.receivedAt && !!nextStatus(order.status) && (order.status !== 'ready' && (order.status !== 'paid' || !!order.balanceReceivedAt)))) && order.status !== 'delivered' && order.status !== 'cancelled'">
 
           <!-- Advance status -->
           <ion-button
@@ -111,7 +113,7 @@
           <ion-button
             fill="outline"
             color="danger"
-            class="cancel-btn"
+            class="cancel-btn" *ngIf="!custom(order)"
             [disabled]="updatingId === order.id"
             (click)="cancelOrder(order)">
             Cancel

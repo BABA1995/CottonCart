@@ -185,7 +185,10 @@ export class OrderFormPage implements OnInit, OnDestroy {
 
   // ─── Page title ───────────────────────────────────────────────────────────
 
+  get custom() { return this.mattressType === 'custom' || this.selectedSize === 'Custom'; }
+
   get pageTitle(): string {
+    if (this.custom) return 'Request a mattress quote';
     const t = this.mattressType;
     return `Order ${t.charAt(0).toUpperCase() + t.slice(1)} Mattress`;
   }
@@ -194,7 +197,7 @@ export class OrderFormPage implements OnInit, OnDestroy {
 
   private validate(): string | null {
     if (this.selectedSize === 'Custom') {
-      if (!this.customLength || !this.customWidth || !this.customThickness)
+      if (![this.customLength,this.customWidth,this.customThickness].every(v=>Number.isFinite(+v) && +v>0))
         return 'Please enter custom length, width and thickness.';
       if (!this.customCottonKg || +this.customCottonKg <= 0)
         return 'Please enter the cotton weight for your custom size.';
@@ -218,7 +221,7 @@ export class OrderFormPage implements OnInit, OnDestroy {
   // ─── Submit ───────────────────────────────────────────────────────────────
 
   async placeOrder() {
-    if (this.loading) return;
+    if (this.loading || this.loadingShop) return;
     const err = this.validate();
     if (err) return this.showToast(err, 'warning');
 
@@ -243,7 +246,7 @@ export class OrderFormPage implements OnInit, OnDestroy {
         deliveryCity:   String(this.deliveryCity    || '').trim(),
         deliveryPincode:String(this.deliveryPincode || '').trim(),
         notes:          String(this.notes           || '').trim(),
-        status:         'pending'
+        status: this.custom ? 'requested' : 'pending'
       };
 
       // Only add custom dimensions when size === 'Custom'
@@ -255,7 +258,7 @@ export class OrderFormPage implements OnInit, OnDestroy {
 
       await this.orderService.placeOrder(baseOrder);
 
-      await this.showToast('Order placed successfully! 🎉', 'success');
+      await this.showToast(this.custom ? 'Quote requested. Track it in My Orders.' : 'Order placed successfully!', 'success');
       this.navCtrl.navigateRoot('/customer/my-orders');
     } catch (e) {
       console.error(e);

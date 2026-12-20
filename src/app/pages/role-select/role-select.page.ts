@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Component } from '@angular/core';
 import { NavController, IonContent, IonIcon, IonCard, IonCardContent } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -11,6 +12,7 @@ import { bedOutline, personOutline, storefrontOutline, chevronForwardOutline } f
   imports: [IonContent, IonIcon, IonCard, IonCardContent],
 })
 export class RoleSelectPage {
+  readonly local=environment.firebase.projectId==='demo-cottoncart';
 
   constructor(public navCtrl: NavController) {
     addIcons({ bedOutline, personOutline, storefrontOutline, chevronForwardOutline });

@@ -1,4 +1,6 @@
 export interface ShopItem {
+  blocked?:boolean;
+  reason?:string;
   id?: string;
   shopId: string;
 

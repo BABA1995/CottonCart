@@ -80,6 +80,10 @@
               ],
               "outputHashing": "all"
             },
+            "online": {
+              "fileReplacements": [{"replace":"src/environments/environment.ts","with":"src/environments/environment.online.ts"}],
+              "serviceWorker": false, "optimization": true, "sourceMap": false, "outputHashing": "all"
+            },
             "development": {
               "serviceWorker": false,
               "buildOptimizer": false,

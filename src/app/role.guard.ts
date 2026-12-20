@@ -23,7 +23,7 @@ export const browse: CanActivateFn = async () => {
   const router = inject(Router);
   const user = await service.verifiedUser();
   if (!user) return true;
-  const profile = await service.getUserProfile(user.uid);
+  const profile = await service.getUserProfile(user.uid).catch(()=>null);
   if (profile?.role === 'shop') return router.parseUrl('/shop/dashboard');
   return profile?.role === 'customer' || router.parseUrl('/role-select');
 };

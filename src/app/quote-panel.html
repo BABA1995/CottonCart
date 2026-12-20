@@ -1,0 +1,172 @@
+<section aria-label="Custom mattress quotation">
+  <header>Custom mattress <small>Test only</small></header>
+  @if(order.status==='revision'){
+    <p><strong>Requested changes</strong></p><p class="terms">{{order.changeNote}}</p>
+    <p>Previous quote · {{money(order.quotePaise!)}} · {{order.deliveryDays}} days</p>
+    @if(order.terms){<p class="terms">{{order.terms}}</p>}
+  }
+  @if (order.status === 'requested' || order.status === 'pending' || order.status === 'revision') {
+    @if (seller) {
+      <label>Total including delivery (₹)
+        <input inputmode="decimal" placeholder="e.g. 8500" maxlength="11" [(ngModel)]="price">
+      </label>
+      @if (price && !total) { <p>Enter ₹1 to ₹1,00,00,000 with up to two decimal places.</p> }
+      <label>Days to delivery after advance
+        <input type="number" min="1" max="365" placeholder="1–365" [(ngModel)]="days">
+      </label>
+      <label>Quote validity
+        <select [(ngModel)]="validity">
+          <option [ngValue]="1">1 minute (expiry test)</option>
+          <option [ngValue]="1440">1 day</option><option [ngValue]="4320">3 days</option>
+          <option [ngValue]="10080">7 days</option><option [ngValue]="20160">14 days</option>
+          <option [ngValue]="43200">30 days</option>
+        </select>
+      </label>
+      <label>Additional terms (optional)
+        <textarea rows="2" placeholder="Materials, delivery or warranty details" maxlength="400" [(ngModel)]="terms"></textarea>
+      </label>
+    } @else {
+      <p>Waiting for {{order.shopName}} to quote. Nothing is due now.</p>
+    }
+  }
+  @if ((order.status !== 'revision' || seller) && total && (order.quotePaise || order.status !== 'cancelled')) {
+    <dl>
+      <div><dt>Total · {{order.quantity}} {{order.quantity === 1 ? 'item' : 'items'}}</dt><dd>{{money(total)}}</dd></div>
+      <div class="highlight"><dt>30% advance</dt><dd>{{money(deposit)}}</dd></div>
+      <div><dt>70% balance</dt><dd>{{money(balance)}}</dd></div>
+    </dl>
+    @if (order.deliveryDays && !drafting) {
+      @if(order.status==="quoted"){<p><strong>{{expired?"Expired":"Valid until"}}</strong> · {{expiry}} IST · v{{version}}</p>}
+      @if(order.receivedAt && !refund){<p><strong>Expected delivery by {{delivery}}</strong></p>}
+      <p>Includes delivery within {{order.deliveryDays}} days of advance confirmation.</p>
+      @if (order.terms) { <p class="terms">{{order.terms}}</p> }
+    }
+  }
+  <fieldset [disabled]="busy">
+    @if (refund) {
+      <p><strong>Order stopped · {{money(deposit)}} refund</strong></p>
+      <p>{{order.cancelReason}} · Advance reference {{order.paymentRef}}</p>
+      @if (order.status==='refunded') {
+        <p>Refund confirmed · {{order.refundRef}} · Nothing due</p>
+      } @else if (order.status==='refund_sent') {
+        <p>Shop reported refund · {{order.refundRef}}</p>
+        @if (seller) { <p>Awaiting customer confirmation.</p> }
+        @else {
+          <label class="check"><input type="checkbox" [(ngModel)]="refundCheck">I received the simulated refund of {{money(deposit)}}.</label>
+          <button [disabled]="!refundCheck" (click)="step('refunded')">Confirm refund received</button>
+          <label>Problem with refund<textarea maxlength="300" placeholder="Describe the issue" [(ngModel)]="note"></textarea></label>
+          <button class="secondary" [disabled]="!note.trim()" (click)="step('refund_issue')">Report refund issue</button>
+        }
+      } @else {
+        @if(order.status==='refund_issue'){<p>Customer reported an issue with {{order.refundRef}} · {{order.refundIssue}}</p>}
+        @if (seller) {
+          <p>Check the advance and resolve the refund directly. Simulate only. Do not transfer money.</p>
+          <label>Test refund reference<input maxlength="32" placeholder="e.g. REF-1001" [(ngModel)]="reference"></label>
+          <label class="check"><input type="checkbox" [(ngModel)]="refundCheck">I verified the advance and the full simulated refund.</label>
+          <button [disabled]="!refundValid || !refundCheck" (click)="step('refund_sent')">Report test refund</button>
+        } @else { <p>Awaiting the shop’s refund reference. Do not pay again.</p> }
+      }
+    } @else if (order.status === 'requested' || order.status === 'pending' || order.status === 'revision') {
+      @if (seller) { <button [disabled]="!canQuote" (click)="step('quoted')">{{order.status==='revision'?'Send revised quotation':'Send quotation'}}</button> }
+      <button class="secondary" (click)="step('cancelled')">{{seller ? 'Decline request' : 'Withdraw request'}}</button>
+    } @else if (order.status === 'quoted') {
+      @if (seller) { <p>{{expired?'Quote expired. The customer may request a revision.':'Waiting for the customer to review your quotation.'}}</p> }
+      @else {
+        @if(!expired && !editingChange){
+        <p>Review the specifications and terms. Accepting makes the advance due directly to the shop.</p>
+        <button (click)="step('accepted')">Accept quote · {{money(deposit)}} advance</button>
+        }
+        @if(!editingChange){
+          <button class="secondary" (click)="editingChange=true">Request changes</button>
+        } @else {
+          <label>What should change?<textarea maxlength="300" placeholder="Price, terms or delivery changes" [(ngModel)]="note"></textarea></label>
+          <button [disabled]="!note.trim()" (click)="step('revision')">Send change request</button>
+          <button class="secondary" (click)="editingChange=false;note=''">Back to quotation</button>
+        }
+        <button class="secondary" (click)="step('declined')">Decline quote</button>
+      }
+    } @else if (order.status === 'accepted') {
+      @if (seller) { <p>Quote accepted. Wait for a payment reference before starting work.</p> }
+      @else {
+        @if (order.paymentRef) { <p>The shop could not match {{order.paymentRef}}. Check the reference and resubmit. Do not pay again.</p> }
+        <p>Simulate paying {{money(deposit)}} directly to {{order.shopName}}. Do not transfer money or enter banking details.</p>
+        <label>Test reference
+          <input placeholder="e.g. TEST-1001" maxlength="32" [(ngModel)]="reference">
+        </label>
+        <small>Use 4–32 letters, numbers or hyphens.</small>
+        <button [disabled]="!validRef" (click)="step('reported')">Report test advance</button>
+      }
+    } @else if (order.status === 'reported') {
+      <p>Test reference <strong>{{order.paymentRef}}</strong></p>
+      @if (seller) {
+        <label class="check"><input type="checkbox" [(ngModel)]="checked"> I verified receipt of {{money(deposit)}} for this order.</label>
+        <button [disabled]="!checked" (click)="step('confirmed')">Confirm advance received</button>
+        <button class="secondary" (click)="step('accepted')">Request corrected reference</button>
+      } @else { <p>Waiting for the shop to verify your advance. Do not pay again.</p> }
+    } @else if (order.receivedAt) {
+      <p><strong>Advance confirmed</strong> · {{order.paymentRef}}</p>
+      @if (order.balanceReceivedAt) {
+        <p><strong>Balance confirmed</strong> · {{order.balanceRef}}</p>
+        <p>Paid in full · {{money(total)}} · Due {{money(0)}}</p>
+      } @else if (order.status === 'ready') {
+        @if (seller) {
+          <p>Awaiting the customer’s {{money(balance)}} balance reference. Delivery can be completed after you confirm receipt.</p>
+        } @else {
+          @if (order.balanceRef) {
+            <p>The shop could not match {{order.balanceRef}}. Correct the reference without paying again.</p>
+          } @else {
+            <p>At delivery, simulate paying {{money(balance)}} directly to {{order.shopName}}. Do not transfer money or enter banking details.</p>
+          }
+          <label>Balance test reference
+            <input placeholder="e.g. BAL-1001" maxlength="32" [(ngModel)]="reference">
+          </label>
+          <small>Use 4–32 letters, numbers or hyphens. Enter a new reference distinct from your advance.</small>
+          <button [disabled]="!validRef" (click)="step('balance_reported')">Report test balance</button>
+        }
+      } @else if (order.status === 'balance_reported') {
+        <p>Balance reference <strong>{{order.balanceRef}}</strong></p>
+        @if (seller) {
+          <label class="check"><input type="checkbox" [checked]="verifiedRef === order.balanceRef"
+            (change)="verifiedRef = $any($event.target).checked ? order.balanceRef : ''">
+            I verified receipt of the {{money(balance)}} balance for this order.</label>
+          <button [disabled]="!verifiedRef || verifiedRef !== order.balanceRef" (click)="step('paid')">Confirm balance received</button>
+          <button class="secondary" (click)="step('ready')">Request corrected balance reference</button>
+        } @else {
+          <p>Waiting for the shop to verify your balance. Do not pay again.</p>
+        }
+      } @else if (order.status === 'delivered') {
+        <p>This older order has no balance receipt recorded.</p>
+      }
+    } @else if (order.status === 'declined' || order.status === 'cancelled') {
+      <p>Request closed. No payment due.</p>
+    } @else { <p>Older order without a verified advance. Contact the shop for review.</p> }
+    @if (canCancel) {
+      @if(!cancelling){
+        <button class="secondary" (click)="cancelling=true">{{needsRefund?'Cancel and request refund':'Cancel order'}}</button>
+      } @else {
+        <p>Cancel before manufacturing? This will stop the order.</p>
+        @if(needsRefund){
+          <label>Reason for cancelling<textarea maxlength="300" placeholder="Why are you cancelling?" [(ngModel)]="note"></textarea></label>
+          <button [disabled]="!note.trim()" (click)="step('refund_requested')">Request {{money(deposit)}} refund</button>
+        } @else {<button (click)="step('cancelled')">Confirm cancellation</button>}
+        <button class="secondary" (click)="cancelling=false;note=''">Keep order</button>
+      }
+    }
+  </fieldset>
+  <details>
+    <summary>Activity history · {{events.length}}</summary>
+    <ol>
+      @for(e of events;track $index){
+        <li><small>{{eventDate(e)}} IST</small><br>{{eventLabel(e)}}
+        @if(e.detail){<p class="terms">{{e.detail}}</p>}</li>
+      }
+    </ol>
+  </details>
+  <div class="files">
+    @if(order.quotePaise){<button (click)="download(true)">Download quotation</button>}
+    <button (click)="download(false)">Download order summary</button>
+  </div>
+  @if (busy) { <p role="status">Saving…</p> }
+  @if (error) { <p role="alert">{{error}}</p> }
+  <app-order-help [orderId]="order.id!" />
+</section>

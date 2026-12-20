@@ -1,0 +1,106 @@
+<ion-content>
+  <header><div><strong>CottonCart</strong> <span>Local admin</span></div>
+    @if(signed){<button (click)="logout()">Sign out</button>}@else{<a href="/role-select">Back to app</a>}
+  </header>
+  @if(!signed){
+    <main class="login">
+      <small>REVIEWER ACCESS</small><h1>Admin sign-in</h1>
+      <p>Local test data only. Your shop or customer session stays separate.</p>
+      @if(!challenge){
+        <button [disabled]="busy" (click)="request()">Request admin code</button>
+      }@else{
+        <p>Run <b>CottonCart-Admin-Code.cmd</b> in the outputs folder on this computer. Enter the six digits shown there.</p>
+        <form (ngSubmit)="login()">
+          <label>Admin code<input type="password" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" [(ngModel)]="code"></label>
+          <button [disabled]="busy||code.length!==6">Open dashboard</button>
+          <button class="plain" type="button" [disabled]="busy" (click)="request()">New code</button>
+        </form>
+      }
+      @if(error){<p role="alert">{{error}}</p>}
+    </main>
+  }@else{
+    <main>
+      <h1>Marketplace overview</h1>
+      <div class="stats">
+        <button (click)="change('shops',true)">Shop reviews<b>{{waiting}}</b></button>
+        <button (click)="change('cases',true)">Open cases<b>{{open}}</b></button>
+        <button (click)="change('orders')">Orders<b>{{rows.orders.length}}</b></button>
+        <button (click)="change('leads')">Leads<b>{{rows.leads.length}}</b></button>
+        <div>Visits<b>{{rows.visits.length}}</b></div>
+      </div>
+      <nav>@for(key of keys; track key){<button [class.on]="tab===key" (click)="change(key)">{{tabs[key]}}</button>}</nav>
+      <div class="bar"><h2>{{tabs[tab]}} · {{visible.length}}</h2>
+        <input aria-label="Search records" type="search" placeholder="Search records" [(ngModel)]="search" (ngModelChange)="selected=undefined">
+        @if(tab==='shops'||tab==='cases'||tab==='paymentSettings'){
+          <label><input type="checkbox" [(ngModel)]="pending"> Needs review</label>
+        }
+      </div>
+      @if(notice){<p role="status">{{notice}}</p>}
+      @if(error){<p role="alert">{{error}}</p>}
+      @for(r of visible;track r.path){
+        <article>
+          <div class="line"><h3>{{title(r)}}</h3><span class="tag">{{state(r)}}</span></div>
+          @switch(tab){
+            @case('shops'){
+              <p>{{r.ownerName || 'Owner missing'}} · Shop {{r.phone}} · Account {{lookup('users',r.id)?.phone || 'unavailable'}}</p>
+              <p>{{r.address}}, {{r.city}} {{r.pincode}} · {{r.state}}</p>
+              <p>Test payment ID · {{lookup('paymentSettings',r.id)?.reviewed?'Verified':'Unverified'}}</p>
+              @if(!r.isActive){<button (click)="choose(r,'Approve')">Approve</button>}
+              @if(!r.isActive && r.reviewState!=='suspended' && r.reviewState!=='inactive'){<button class="plain" (click)="choose(r,'Reject')">Reject</button>}
+              @if(r.isActive){<button class="plain" (click)="choose(r,'Suspend')">Suspend</button>}
+              @if(r.reviewState!=='inactive'){<button class="plain" (click)="choose(r,'Deactivate')">Deactivate</button>}
+            }
+            @case('paymentSettings'){
+              <p>{{r.upi}} · {{lookup('shops',r.id)?.ownerName}} · Test details only</p>
+              @if(!r.reviewed){<button (click)="choose(r,'Verify')">Verify</button>}
+              <button class="plain" (click)="choose(r,'Reject')">Reject</button>
+            }
+            @case('users'){
+              <p>{{r.phone}} · {{r.role}} · {{date(r.createdAt)}}</p>
+              @if(lookup('deletionRequests',r.id)){<p>Account deletion requested · Manual follow-up required</p>}
+              @if(r.role==='customer'){<button (click)="choose(r,r.disabled?'Restore':'Pause')">{{r.disabled?'Restore':'Pause'}}</button>}
+              @else{<p>Manage storefront access in Shops.</p>}
+            }
+            @case('items'){
+              <p>{{shopName(r.shopId)}} · ₹{{r.price}}</p>
+              <button (click)="choose(r,r.blocked?'Unblock':'Block')">{{r.blocked?'Unblock':'Block'}}</button>
+            }
+            @case('orders'){
+              <p>{{r.customerName}} · {{date(r.createdAt)}} @if(r.quotePaise){ · ₹{{r.quotePaise/100}} }</p>
+              @if(r.cancelReason){<p>Cancellation · {{r.cancelReason}}</p>}
+              @if(r.refundIssue){<p>Refund issue · {{r.refundIssue}}</p>}
+              <details><summary>Order history</summary>
+                @for(e of r.history;track $index){<p>{{date(e.at)}} · {{label(e.status)}} · {{e.detail}}</p>}
+                <p>{{state(r)}} · {{r.refundRef || r.balanceRef || r.paymentRef || 'No payment reference'}}</p>
+              </details>
+            }
+            @case('leads'){<p>{{r.shopName}} · {{r.source}} · {{r.outcome || 'No outcome yet'}}</p><p>{{r.feedback}}</p>}
+            @case('cases'){
+              <p>{{lookup('orders',r.orderId)?.shopName}} · {{lookup('users',r.reporter)?.name}} · {{date(r.createdAt)}}</p>
+              <p>{{r.message}}</p>
+              @if(r.status==='Investigating'){<button (click)="choose(r,'Resolve')">Resolve</button>}
+              @else{<button (click)="choose(r,r.status==='Open'?'Investigate':'Reopen')">{{r.status==='Open'?'Investigate':'Reopen'}}</button>}
+            }
+            @case('audit'){<p>{{date(r.at)}} · {{r.path && r.id.slice(-6)}}</p>}
+          }
+          @if(r.reason){<p class="note">{{r.reason}}</p>}
+          @if(selected?.path===r.path){
+            <form (ngSubmit)="save()">
+              <h3>{{action}} · {{title(r)}}</h3>
+              @if(tab==='shops'){<p>Approval publishes a limited listing. Other decisions hide the shop and products. Suspension and deactivation lock profile changes until reapproval.</p>}
+              @if(tab==='items'){<p>Unblocked products stay hidden until the shop shows them again.</p>}
+              @if(tab==='cases'){<p>The reporter sees your response. This does not change payment or order status.</p>}
+              @if(tab==='users'){<p>Pausing restricts private marketplace access. Records are retained.</p>}
+              <label>Decision note<textarea required maxlength="300" name="reason" [(ngModel)]="reason" rows="2"></textarea></label>
+              <label><input type="checkbox" name="checked" [(ngModel)]="checked"> {{tab==='shops' && action==='Approve'?'I checked the owner, phone and shop address.':'I checked this record and decision.'}}</label>
+              <button [disabled]="!checked || !reason.trim() || busy">Save decision</button>
+              <button type="button" class="plain" (click)="selected=undefined">Cancel</button>
+              @if(error){<p role="alert">{{error}}</p>}
+            </form>
+          }
+        </article>
+      }@empty{<article>No matching records.</article>}
+    </main>
+  }
+  <div style="height:60px"></div>
+</ion-content>

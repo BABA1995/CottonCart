@@ -1,3 +1,6 @@
+import { orderLabel } from '../../../models/order.model';
+import { QuotePanel } from '../../../quote-panel';
+import { customized } from '../../../models/order.model';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DatePipe, TitleCasePipe } from '@angular/common';
 import {
@@ -23,6 +26,7 @@ import { OrderModel, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } fro
   styleUrls: ['./orders.page.scss'],
   standalone: true,
   imports: [
+    QuotePanel,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonSpinner, IonCard, IonCardContent, IonChip, IonLabel,
     IonRefresher, IonRefresherContent,
@@ -30,6 +34,7 @@ import { OrderModel, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } fro
   ],
 })
 export class OrdersPage implements OnInit, OnDestroy {
+  readonly labelFor = orderLabel;
 
   allOrders:      OrderModel[] = [];
   filteredOrders: OrderModel[] = [];
@@ -41,6 +46,7 @@ export class OrdersPage implements OnInit, OnDestroy {
 
   readonly filters = [
     { key: 'all',         label: 'All'         },
+    ...(['requested','revision','quoted','refund_requested','refund_sent','refund_issue','refunded','accepted','reported','balance_reported','paid','declined'] as const).map(key=>({key,label:ORDER_STATUS_LABELS[key]})),
     { key: 'pending',     label: 'Pending'      },
     { key: 'confirmed',   label: 'Confirmed'    },
     { key: 'in_progress', label: 'Making'       },
@@ -48,6 +54,8 @@ export class OrdersPage implements OnInit, OnDestroy {
     { key: 'delivered',   label: 'Delivered'    },
   ];
 
+  readonly custom = customized;
+  readonly byId = (_:number,o:OrderModel) => o.id;
   readonly statusLabels = ORDER_STATUS_LABELS;
   readonly statusColors = ORDER_STATUS_COLORS;
 
@@ -84,11 +92,7 @@ export class OrdersPage implements OnInit, OnDestroy {
     this.ordersSub = this.orderService.getShopOrders(shopId).subscribe({
       next: orders => {
         // Sort client-side to avoid composite index requirement
-        this.allOrders = [...orders].sort((a, b) => {
-          const ta = (a.createdAt as any)?.seconds ?? 0;
-          const tb = (b.createdAt as any)?.seconds ?? 0;
-          return tb - ta;
-        });
+        this.allOrders = orders;
         this.applyFilter();
         this.loading = false;
       },
@@ -121,6 +125,7 @@ export class OrdersPage implements OnInit, OnDestroy {
       pending:     'confirmed',
       confirmed:   'in_progress',
       in_progress: 'ready',
+      paid:        'delivered',
       ready:       'delivered'
     };
     return flow[current] ?? null;
@@ -131,6 +136,7 @@ export class OrdersPage implements OnInit, OnDestroy {
       pending:     'Confirm Order',
       confirmed:   'Start Making',
       in_progress: 'Mark Ready',
+      paid:        'Mark Delivered',
       ready:       'Mark Delivered'
     };
     return labels[current] ?? '';
@@ -138,10 +144,10 @@ export class OrdersPage implements OnInit, OnDestroy {
 
   async advanceStatus(order: OrderModel) {
     const next = this.nextStatus(order.status);
-    if (!next) return;
+    if (!next || (customized(order) && next === 'delivered' && !order.balanceReceivedAt)) return;
     this.updatingId = order.id!;
     try {
-      await this.orderService.updateOrderStatus(order.id!, next);
+      await this.orderService.updateOrderStatus(order, next);
       this.showToast(`Order marked as "${this.statusLabels[next]}"`, 'success');
     } catch (e) {
       this.showToast('Update failed. Try again.', 'danger');
@@ -153,7 +159,7 @@ export class OrdersPage implements OnInit, OnDestroy {
   async cancelOrder(order: OrderModel) {
     this.updatingId = order.id!;
     try {
-      await this.orderService.updateOrderStatus(order.id!, 'cancelled');
+      await this.orderService.updateOrderStatus(order, 'cancelled');
       this.showToast('Order cancelled', 'warning');
     } catch (e) {
       this.showToast('Update failed.', 'danger');

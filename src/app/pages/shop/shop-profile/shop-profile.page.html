@@ -2,12 +2,12 @@
 <button class="link" (click)="nav.navigateRoot('/shop/dashboard')">← Dashboard</button>
 <h1>Shop profile</h1>
 @if (uid) {
-  @if (active) {
+  @if (active && !service.online) {
     <p>Published · Local demo link</p>
     <a [href]="link">{{link}}</a>
     <img [src]="qr" alt="QR code for this shop">
     <a [href]="qr" download="cottoncart.gif">Download QR code</a>
-  } @else { <p>Private · Awaiting review</p> }
+  } @else if (active) { <p>Published · Online test shop</p> } @else { <p>Private · Awaiting review</p> }
   <form #details="ngForm" (ngSubmit)="save()">
     <label>Shop name<input name="name" [(ngModel)]="form.name" required></label>
     <label>Mobile number<input name="phone" [(ngModel)]="form.phone" pattern="[0-9]{10}" required></label>
@@ -18,8 +18,8 @@
     <label>PIN code<input name="pin" [(ngModel)]="form.pincode" pattern="[0-9]{6}" required></label>
     <label>Opening hours<input name="hours" [(ngModel)]="form.hours" placeholder="Mon–Sat, 9 am to 7 pm"></label>
     <label>Delivery radius (km)<input name="radius" type="number" min="0" [(ngModel)]="form.deliveryKm" required></label>
-    <p>Saving changes hides the listing until a reviewer approves it again.</p>
-    <button [disabled]="details.invalid">Save for review</button>
+    <p>{{service.online ? 'Test shop changes are immediately visible. Use fictional data.' : 'Saving changes hides the listing until a reviewer approves it again.'}}</p>
+    <button [disabled]="details.invalid">{{service.online ? 'Save changes' : 'Save for review'}}</button>
     <p role="status">{{message}}</p>
   </form>
   <h2>Private payment profile</h2>

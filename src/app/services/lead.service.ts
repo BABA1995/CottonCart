@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import {
@@ -35,6 +36,7 @@ export class LeadService {
   }
 
   async visit(shopId: string, itemId = '') {
+    if (environment.firebase.projectId === 'cottoncart-dev' && !this.auth.currentUser) return;
     const key = 'view:' + shopId + '/' + itemId;
     const source = this.source(shopId);
     if (sessionStorage.getItem(key)) return;

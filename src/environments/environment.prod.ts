@@ -10,3 +10,7 @@ export const environment = {
   },
   googleMapsApiKey: ''
 };
+
+export async function localOtp(_phoneNumber: string, _verificationId: string): Promise<string> {
+  return '';
+}

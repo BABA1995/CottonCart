@@ -2,32 +2,35 @@
   <main class="otp-wrapper">
     <div class="brand"><h1>CottonCart</h1></div>
     <section class="auth-card">
-      @if (!auth.local) {
+      <div id="test-recaptcha"></div>
+      @if (!auth.local && !auth.online) {
         <h2>Phone sign-in is unavailable</h2>
         <p>OTP delivery has not been configured.</p>
       } @else if (!sent) {
         <form (ngSubmit)="send()">
-          <h2>Enter your mobile number</h2>
-          <p class="sub">Sign in or create an account with one OTP.</p>
-          <label><b>+91</b><input name="phone" aria-label="Mobile number" type="tel" inputmode="numeric"
-            autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" [(ngModel)]="phone"></label>
-          <button class="submit" [disabled]="busy || wait || phone.length !== 10">{{busy ? 'Requesting…' : wait ? 'Try again in ' + wait + 's' : 'Get OTP'}}</button>
+          <h2>{{auth.online ? 'Firebase test sign-in' : 'Enter your mobile number'}}</h2>
+          <p class="sub">{{auth.online ? 'Use the six-digit test code you set in Firebase. No SMS will be sent.' : 'Sign in or create an account with one OTP.'}}</p>
+          <label><b>{{auth.prefix}}</b><input name="phone" aria-label="Mobile number" type="tel" inputmode="numeric"
+            [readonly]="busy || auth.online" autocomplete="tel-national" maxlength="10" placeholder="10-digit mobile number" [(ngModel)]="phone"></label>
+          <button class="submit" [disabled]="busy || wait || phone.length !== 10">{{busy ? 'Requesting…' : wait ? 'Try again in ' + wait + 's' : auth.online ? 'Continue' : 'Get OTP'}}</button>
         </form>
       } @else {
         <form (ngSubmit)="verify()">
-          <h2>Enter your OTP</h2>
-          <p class="sub">+91 {{phone}} · Valid for 5 minutes</p>
+          <h2>{{autoFilled ? 'Your test OTP' : 'Enter your OTP'}}</h2>
+          <p class="sub">{{auth.prefix}} {{phone}} · Valid for 5 minutes</p>
           <label><input class="code" name="code" aria-label="OTP" autocomplete="one-time-code"
-            inputmode="numeric" maxlength="6" placeholder="000000" [(ngModel)]="code"></label>
+            inputmode="numeric" maxlength="6" placeholder="000000" [(ngModel)]="code" (ngModelChange)="autoFilled=false"></label>
           <button class="submit" [disabled]="busy || code.length !== 6">{{busy ? 'Verifying…' : 'Verify OTP'}}</button>
         </form>
         <div class="actions">
-          <button [disabled]="busy" (click)="changeNumber()">Change number</button>
+          @if (!auth.online) { <button [disabled]="busy" (click)="changeNumber()">Change number</button> }
           <button [disabled]="busy || wait" (click)="send()">{{wait ? 'Resend in ' + wait + 's' : 'Resend OTP'}}</button>
         </div>
       }
       @if (error) { <p role="alert">{{error}}</p> }
-      @if (auth.local) { <small>Local demo · Open Local-Test-Code.cmd for your OTP. No message is sent.</small> }
+      @if (auth.local) { <small>Local demo · No message is sent.
+        @if (autoFilled) { Your OTP is filled in. Tap Verify OTP. }
+        @else if (sent) { Open Local-Test-Code.cmd to get your code. }</small> }
     </section>
     <button (click)="nav.navigateRoot('/role-select')">← Back to CottonCart</button>
   </main>

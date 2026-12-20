@@ -1,7 +1,9 @@
+import { environment } from '../environments/environment';
 import { browse, requireRole } from './role.guard';
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
+  {path:'admin',canMatch:[()=>environment.firebase.projectId==='demo-cottoncart' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)],loadComponent:()=>import('./admin.page').then(m=>m.AdminPage)},
   // Default redirect
   { path: '', redirectTo: 'splash', pathMatch: 'full' },
 

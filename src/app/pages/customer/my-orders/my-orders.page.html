@@ -32,7 +32,7 @@
   <div class="orders-list" *ngIf="!loading && orders.length > 0">
 
     <ion-card
-      *ngFor="let order of orders"
+      *ngFor="let order of orders; trackBy: byId"
       class="order-card"
       [class.cancelled]="order.status === 'cancelled'">
 
@@ -46,7 +46,7 @@
 
         <ion-badge [color]="statusColors[order.status]" class="status-badge">
           <ion-icon [name]="statusIcon(order.status)"></ion-icon>
-          {{ statusLabels[order.status] }}
+          {{ labelFor(order) }}
         </ion-badge>
 
       </div>
@@ -66,7 +66,7 @@
         </div>
 
         <!-- ── Status Progress Bar ────────────── -->
-        <div class="progress-section" *ngIf="order.status !== 'cancelled'">
+        <div class="progress-section" *ngIf="!custom(order) && order.status !== 'cancelled'">
           <div class="progress-track">
             <div
               class="progress-fill"
@@ -81,6 +81,8 @@
             <span [class.active]="statusStep(order.status) >= 4">Delivered</span>
           </div>
         </div>
+
+        @if (custom(order)) { <app-quote-panel [order]="order" [seller]="false" /> }
 
         <!-- ── Expanded Details ────────────────── -->
         <div class="expanded-details" *ngIf="expandedId === order.id">

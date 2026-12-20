@@ -1,5 +1,7 @@
 export interface ShopModel {
   id?: string;
+  reviewState?: string;
+  reason?: string;
   uid: string;          // Firebase Auth UID of the shop owner
   hours?: string;
   deliveryKm?: number;

@@ -1,3 +1,4 @@
+import { orderLabel } from '../../../models/order.model';
 import { Component, OnInit, OnDestroy, AfterViewChecked } from '@angular/core';
 import * as L from 'leaflet';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
@@ -37,6 +38,7 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   ],
 })
 export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
+  readonly labelFor = orderLabel;
 
   // ─── State ────────────────────────────────────────────────────────────────
   myShop:      ShopModel | null = null;
@@ -283,7 +285,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
         maxPrice:  +f.maxPrice || 0,
         ...(f.imageUrl.trim() ? { imageUrl: f.imageUrl.trim() } : {}),
       } as any);
-      this.showToast('Shop submitted for review', 'success');
+      this.showToast(this.authService.online ? 'Test shop published' : 'Shop submitted for review', 'success');
     } catch (e) {
       console.error(e);
       this.showToast('Failed to create shop. Try again.', 'danger');
@@ -295,7 +297,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
   // ─── Stats ────────────────────────────────────────────────────────────────
 
   get totalOrders()    { return this.recentOrders.length; }
-  get pendingOrders()  { return this.recentOrders.filter(o => o.status === 'pending').length; }
+  get pendingOrders()  { return this.recentOrders.filter(o => ['pending','requested','revision','refund_requested','refund_issue','reported','balance_reported'].includes(o.status)).length; }
   get deliveredOrders(){ return this.recentOrders.filter(o => o.status === 'delivered').length; }
 
   // ─── Navigation ───────────────────────────────────────────────────────────
