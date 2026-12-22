@@ -1,3 +1,13 @@
+import { ThemeToggle } from '../../../appearance';
+import { MarketingPanel } from '../../../marketing-panel';
+import { AsyncPipe } from '@angular/common';
+import { inject } from '@angular/core';
+import { combineLatest, catchError, of } from 'rxjs';
+import { PerformancePanel } from '../../../performance-panel';
+import { orderTotals, Prospect, Traffic } from '../../../models/performance';
+import { LeadService } from '../../../services/lead.service';
+import { ReviewService } from '../../../services/review.service';
+import { InboxLink } from '../../../inbox-link';
 import { orderLabel } from '../../../models/order.model';
 import { Component, OnInit, OnDestroy, AfterViewChecked } from '@angular/core';
 import * as L from 'leaflet';
@@ -30,7 +40,7 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
   standalone: true,
-  imports: [
+  imports:[ThemeToggle,MarketingPanel,InboxLink, PerformancePanel, AsyncPipe,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons,
     IonButton, IonIcon, IonSpinner, IonCard, IonCardContent,
     IonInput,
@@ -42,6 +52,24 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // ─── State ────────────────────────────────────────────────────────────────
   myShop:      ShopModel | null = null;
+  private leadData=inject(LeadService);
+  private reviewData=inject(ReviewService);
+  readonly localAnalytics=this.reviewData.local;
+  performanceOpen=false;
+  allOrders:OrderModel[]=[];
+  totals=orderTotals([]);
+  analytics?:ReturnType<DashboardPage['shopData']>;
+  ordersLoaded=false;
+  ordersError=false;
+
+  private shopData(uid:string){
+    return combineLatest({
+      leads:this.leadData.list<Prospect>('leads',true,uid),
+      visits:this.leadData.list<Traffic>('visits',true,uid),
+      reviews:this.reviewData.published
+    }).pipe(catchError(()=>of('error' as const)));
+  }
+
   recentOrders: OrderModel[]   = [];
   loadingShop  = true;
   settingUp    = false;
@@ -106,9 +134,19 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
 
   ngOnInit() {
     this.userSub = this.authService.currentUser$.subscribe(async u => {
+      this.shopSub?.unsubscribe();
+      this.ordersSub?.unsubscribe();
+      this.currentUid='';
+      this.myShop=null;
+      this.analytics=undefined;
+      this.performanceOpen=false;
+      this.recentOrders=[];
+      this.allOrders=[];
+      this.totals=orderTotals([]);
       if (u) {
         this.currentUid = u.uid;
         const profile   = await this.authService.getUserProfile(u.uid);
+        if (this.currentUid!==u.uid) return;
         this.ownerName  = profile?.name?.trim() || u.displayName || 'Owner';
         this.loadShop(u.uid);
       }
@@ -148,8 +186,17 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
 
   loadRecentOrders(shopId: string) {
     this.ordersSub?.unsubscribe();
+    this.ordersLoaded=false;
+    this.ordersError=false;
+    if(this.localAnalytics && shopId===this.currentUid) this.analytics=this.shopData(shopId);
     this.ordersSub = this.orderService.getShopOrders(shopId).subscribe({
-      next: orders => { this.recentOrders = orders.slice(0, 5); }
+      next: orders => {
+        this.allOrders=orders;
+        this.totals=orderTotals(orders);
+        this.recentOrders=orders.slice(0,5);
+        this.ordersLoaded=true;
+      },
+      error:()=>{this.ordersError=true;}
     });
   }
 
@@ -285,7 +332,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
         maxPrice:  +f.maxPrice || 0,
         ...(f.imageUrl.trim() ? { imageUrl: f.imageUrl.trim() } : {}),
       } as any);
-      this.showToast(this.authService.online ? 'Test shop published' : 'Shop submitted for review', 'success');
+      this.showToast('Shop submitted for review', 'success');
     } catch (e) {
       console.error(e);
       this.showToast('Failed to create shop. Try again.', 'danger');
@@ -296,9 +343,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // ─── Stats ────────────────────────────────────────────────────────────────
 
-  get totalOrders()    { return this.recentOrders.length; }
-  get pendingOrders()  { return this.recentOrders.filter(o => ['pending','requested','revision','refund_requested','refund_issue','reported','balance_reported'].includes(o.status)).length; }
-  get deliveredOrders(){ return this.recentOrders.filter(o => o.status === 'delivered').length; }
+
 
   // ─── Navigation ───────────────────────────────────────────────────────────
 

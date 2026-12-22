@@ -11,7 +11,7 @@
 
 // ── Photo section ─────────────────────────────────────────────────────────────
 
-.photo-section { background: #f8f8f8; }
+.photo-section { background: var(--cc-layer, #f8f8f8); }
 
 .main-photo {
   position: relative; width: 100%; height: 300px;
@@ -60,7 +60,7 @@
   img {
     width: 52px; height: 52px; object-fit: cover;
     border-radius: 8px; border: 2px solid transparent; cursor: pointer;
-    &.active { border-color: var(--ion-color-primary); }
+    &.active { border-color: var(--cc-accent, var(--ion-color-primary)); }
   }
 }
 
@@ -76,16 +76,16 @@
 .cat-badge {
   font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
   background: rgba(var(--ion-color-primary-rgb),.1);
-  color: var(--ion-color-primary); padding: 3px 10px; border-radius: 20px;
+  color: var(--cc-accent, var(--ion-color-primary)); padding: 3px 10px; border-radius: 20px;
 }
 
 .stock-badge {
   display: flex; align-items: center; gap: 4px;
   font-size: 12px; font-weight: 600;
-  background: rgba(45,211,111,.1); color: #1a8a44;
+  background: rgba(45,211,111,.1); color: var(--cc-accent, #1a8a44);
   padding: 3px 10px; border-radius: 20px;
   ion-icon { font-size: 14px; }
-  &.out { background: rgba(235,68,90,.1); color: #c0293f; }
+  &.out { background: rgba(235,68,90,.1); color: var(--cc-warn, #c0293f); }
 }
 
 .item-name {
@@ -158,7 +158,7 @@
 .cta-bar {
   position: fixed; bottom: 0; left: 0; right: 0;
   display: flex; gap: 10px; padding: 12px 16px;
-  background: white; box-shadow: 0 -2px 16px rgba(0,0,0,.1);
+  background: var(--cc-surface, white); box-shadow: 0 -2px 16px rgba(0,0,0,.1);
   z-index: 100;
 
   .cta-call {
@@ -183,5 +183,5 @@
 }
 
 .item-actions {display:flex;gap:12px;margin:12px 0}
-.item-actions button {font-weight:600;background:#eef7f2;color:#175940;border-radius:18px;padding:10px 14px}
-.tracking-note {font-size:13px;color:#53625c;line-height:1.5;padding:12px}
+.item-actions button {font-weight:600;background:var(--cc-layer, #eef7f2);color:var(--cc-accent, #175940);border-radius:18px;padding:10px 14px}
+.tracking-note {font-size:13px;color:var(--cc-muted, #53625c);line-height:1.5;padding:12px}

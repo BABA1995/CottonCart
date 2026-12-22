@@ -12,13 +12,13 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 
 .setup-hero {
   text-align: center; padding: 24px 16px 16px;
-  ion-icon { font-size: 64px; color: var(--ion-color-primary); }
+  ion-icon { font-size: 64px; color: var(--cc-accent, var(--ion-color-primary)); }
   h2 { font-size: 22px; font-weight: 800; margin: 8px 0 6px; }
   p  { font-size: 13px; color: var(--ion-color-medium); line-height: 1.5; margin: 0; }
 }
 
 .form-section {
-  background: white; border-radius: 14px; padding: 14px;
+  background: var(--cc-surface, white); border-radius: 14px; padding: 14px;
   margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05);
 
   .section-label {
@@ -47,9 +47,9 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 
     &.active {
       background: rgba(var(--ion-color-primary-rgb), .1);
-      border-color: var(--ion-color-primary);
-      color: var(--ion-color-primary);
-      ion-icon { color: var(--ion-color-primary); }
+      border-color: var(--cc-accent, var(--ion-color-primary));
+      color: var(--cc-accent, var(--ion-color-primary));
+      ion-icon { color: var(--cc-accent, var(--ion-color-primary)); }
     }
   }
 }
@@ -138,7 +138,7 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
   display: flex; gap: 10px; margin-bottom: 20px;
 
   .stat-card {
-    flex: 1; background: white; border-radius: 14px; padding: 14px 8px;
+    flex: 1; background: var(--cc-surface, white); border-radius: 14px; padding: 14px 8px;
     box-shadow: 0 2px 10px rgba(0,0,0,.06); display: flex;
     flex-direction: column; align-items: center; gap: 4px;
     ion-icon { font-size: 24px; }
@@ -157,11 +157,11 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
 
   .action-btn {
-    background: white; border: none; border-radius: 14px; padding: 18px 8px;
+    background: var(--cc-surface, white); border: none; border-radius: 14px; padding: 18px 8px;
     box-shadow: 0 2px 10px rgba(0,0,0,.06); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     transition: transform .15s;
-    ion-icon { font-size: 28px; color: var(--ion-color-primary); }
+    ion-icon { font-size: 28px; color: var(--cc-accent, var(--ion-color-primary)); }
     span { font-size: 13px; font-weight: 600; color: var(--ion-color-dark); }
     &:active { transform: scale(.97); }
   }
@@ -184,12 +184,12 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
     font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
     background: var(--ion-color-light); color: var(--ion-color-medium-shade);
 
-    &[data-status="pending"]     { background: rgba(255,196,9,.15);  color: #b38600; }
-    &[data-status="confirmed"]   { background: rgba(var(--ion-color-primary-rgb),.12); color: var(--ion-color-primary-shade); }
-    &[data-status="in_progress"] { background: rgba(104,86,246,.12); color: #4a35c8; }
-    &[data-status="ready"]       { background: rgba(45,211,111,.15); color: #1a8a44; }
-    &[data-status="delivered"]   { background: rgba(45,211,111,.15); color: #1a8a44; }
-    &[data-status="cancelled"]   { background: rgba(235,68,90,.12);  color: #c0293f; }
+    &[data-status="pending"]     { background: rgba(255,196,9,.15);  color: var(--cc-muted, #b38600); }
+    &[data-status="confirmed"]   { background: rgba(var(--ion-color-primary-rgb),.12); color: var(--cc-accent, var(--ion-color-primary)); }
+    &[data-status="in_progress"] { background: rgba(104,86,246,.12); color: var(--cc-accent, #4a35c8); }
+    &[data-status="ready"]       { background: rgba(45,211,111,.15); color: var(--cc-accent, #1a8a44); }
+    &[data-status="delivered"]   { background: rgba(45,211,111,.15); color: var(--cc-accent, #1a8a44); }
+    &[data-status="cancelled"]   { background: rgba(235,68,90,.12);  color: var(--cc-warn, #c0293f); }
   }
 }
 

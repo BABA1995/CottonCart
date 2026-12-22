@@ -1,3 +1,6 @@
+import { ReviewService } from './review.service';
+import { Review, reputation } from '../models/review';
+import { combineLatest } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Auth } from '@angular/fire/auth';
 import { Injectable, inject } from '@angular/core';
@@ -21,11 +24,32 @@ export class ShopService {
   private auth = inject(Auth);
   private firestore = inject(Firestore);
 
+  private ratings = inject(ReviewService);
+
+  ratedShop(id:string) {
+    const shop = this.getShopById(id);
+    if (!this.ratings.local) return shop;
+    return combineLatest([shop,this.ratings.forShop(id)]).pipe(map(([s,{rating,reviewCount}])=>
+      s && {...s,rating,reviewCount}));
+  }
+
   /** All active shops (no location filter) */
   getActiveShops(): Observable<ShopModel[]> {
     const ref = collection(this.firestore, 'listings');
     const q   = query(ref, where('isActive', '==', true));
-    return collectionData(q, { idField: 'id' }) as Observable<ShopModel[]>;
+    const shops = collectionData(q, { idField: 'id' }) as Observable<ShopModel[]>;
+    if (!this.ratings.local) return shops;
+    return combineLatest([shops,this.ratings.published]).pipe(map(([list,rows])=>{
+      const groups = new Map<string,Review[]>();
+      for(const row of rows){
+        if(!groups.has(row.shopId)) groups.set(row.shopId,[]);
+        groups.get(row.shopId)!.push(row);
+      }
+      return list.map(shop=>{
+        const {rating,reviewCount}=reputation(groups.get(shop.id!) ?? []);
+        return {...shop,rating,reviewCount};
+      });
+    }));
   }
 
   /**
@@ -66,23 +90,7 @@ export class ShopService {
     return { id: snap.id, ...snap.data() } as ShopModel;
   }
 
-  private readonly online = environment.firebase.projectId === 'cottoncart-dev';
-  private async publishTestShop(uid: string, shop: Partial<ShopModel>) {
-    const batch = writeBatch(this.firestore);
-    batch.set(doc(this.firestore,'shops',uid),{...shop,uid,isActive:true},{merge:true});
-    const listing = {
-      name:shop.name,city:shop.city,state:shop.state,pincode:shop.pincode,
-      locality:shop.locality || '',hours:shop.hours || '',deliveryKm:shop.deliveryKm || 0,
-      minPrice:shop.minPrice || 0,maxPrice:shop.maxPrice || 0,tags:shop.tags || [],imageUrl:shop.imageUrl || '',
-      lat: Math.round((shop.lat||0)*50)/50,lng:Math.round((shop.lng||0)*50)/50,isActive:true
-    };
-    batch.set(doc(this.firestore,'listings',uid),listing);
-    await batch.commit();
-  }
-
-  /** Shop owner: create or update their shop document */
   async setupShop(uid: string, data: Partial<ShopModel>): Promise<void> {
-    if (this.online) return this.publishTestShop(uid, { ...data, rating:0, reviewCount:0, totalOrders:0, createdAt:new Date() });
     const ref = doc(this.firestore, 'shops', uid);
     await setDoc(ref, {
       ...data,
@@ -105,10 +113,6 @@ export class ShopService {
   }
 
   async revise(uid: string, changes: Partial<ShopModel>) {
-    if (this.online) {
-      const existing = (await getDoc(doc(this.firestore,'shops',uid))).data();
-      return this.publishTestShop(uid,{...existing,...changes});
-    }
     const batch = writeBatch(this.firestore);
     batch.update(doc(this.firestore, 'shops', uid), { ...changes, reviewState:"pending", reason:deleteField(),reviewedAt:deleteField(),isActive: false });
     batch.delete(doc(this.firestore, 'listings', uid));

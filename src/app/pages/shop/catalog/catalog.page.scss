@@ -10,7 +10,7 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
   ion-chip {
     flex-shrink: 0; --background: rgba(255,255,255,.2); --color: white;
     font-size: 12px; font-weight: 600;
-    &.chip-active { --background: white; --color: var(--ion-color-primary); }
+    &.chip-active { --background: var(--cc-surface, white); --color: var(--cc-accent, var(--ion-color-primary)); }
   }
 }
 
@@ -26,7 +26,7 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 
 .item-card {
   display: flex; gap: 12px;
-  background: white; border-radius: 14px;
+  background: var(--cc-surface, white); border-radius: 14px;
   box-shadow: 0 2px 10px rgba(0,0,0,.07); overflow: hidden;
   transition: opacity .2s;
 
@@ -70,16 +70,16 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
     .category-chip {
       font-size: 10px; font-weight: 700; letter-spacing: .4px;
       background: rgba(var(--ion-color-primary-rgb),.1);
-      color: var(--ion-color-primary); padding: 2px 8px; border-radius: 20px;
+      color: var(--cc-accent, var(--ion-color-primary)); padding: 2px 8px; border-radius: 20px;
       text-transform: uppercase;
     }
 
     .stock-chip {
       font-size: 10px; font-weight: 600;
-      background: rgba(45,211,111,.12); color: #1a8a44;
+      background: rgba(45,211,111,.12); color: var(--cc-accent, #1a8a44);
       padding: 2px 8px; border-radius: 20px;
-      &.low { background: rgba(255,196,9,.15); color: #b38600; }
-      &.out { background: rgba(235,68,90,.12); color: #c0293f; }
+      &.low { background: rgba(255,196,9,.15); color: var(--cc-muted, #b38600); }
+      &.out { background: rgba(235,68,90,.12); color: var(--cc-warn, #c0293f); }
     }
 
     .item-name { font-size: 14px; font-weight: 700; color: var(--ion-color-dark); margin: 2px 0 0; line-height: 1.3; }
@@ -105,9 +105,9 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
         background: var(--ion-color-light); color: var(--ion-color-medium-shade);
         &:disabled { opacity: .5; cursor: default; }
       }
-      .edit-btn   { background: rgba(var(--ion-color-primary-rgb),.1); color: var(--ion-color-primary); }
+      .edit-btn   { background: rgba(var(--ion-color-primary-rgb),.1); color: var(--cc-accent, var(--ion-color-primary)); }
       .delete-btn {
-        background: rgba(235,68,90,.1); color: #c0293f;
+        background: rgba(235,68,90,.1); color: var(--cc-warn, #c0293f);
         padding: 6px 10px;
         ion-icon { font-size: 16px; }
       }

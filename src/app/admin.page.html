@@ -1,5 +1,6 @@
 <ion-content>
   <header><div><strong>CottonCart</strong> <span>Local admin</span></div>
+    <app-theme-toggle />
     @if(signed){<button (click)="logout()">Sign out</button>}@else{<a href="/role-select">Back to app</a>}
   </header>
   @if(!signed){
@@ -28,6 +29,12 @@
         <button (click)="change('leads')">Leads<b>{{rows.leads.length}}</b></button>
         <div>Visits<b>{{rows.visits.length}}</b></div>
       </div>
+      <button [attr.aria-expanded]="analyticsOpen" (click)="analyticsOpen=!analyticsOpen">{{analyticsOpen?'Hide analytics':'Business analytics'}}</button>
+      @if(analyticsOpen){
+        @if(analyticsReady){
+          <app-performance [shops]="rows.shops" [orders]="rows.orders" [leads]="rows.leads" [visits]="rows.visits" [reviews]="rows.reviews" />
+        } @else {<p>Waiting for marketplace data…</p>}
+      }
       <nav>@for(key of keys; track key){<button [class.on]="tab===key" (click)="change(key)">{{tabs[key]}}</button>}</nav>
       <div class="bar"><h2>{{tabs[tab]}} · {{visible.length}}</h2>
         <input aria-label="Search records" type="search" placeholder="Search records" [(ngModel)]="search" (ngModelChange)="selected=undefined">
@@ -75,6 +82,12 @@
               </details>
             }
             @case('leads'){<p>{{r.shopName}} · {{r.source}} · {{r.outcome || 'No outcome yet'}}</p><p>{{r.feedback}}</p>}
+            @case('reviews'){
+              <p>{{r.overall}} ★ · Quality {{r.quality}} · Delivery {{r.delivery}} · Service {{r.service}} · {{date(r.createdAt)}}</p>
+              <p>{{r.comment}}</p>
+              @if(r.reply){<p>Shop reply · {{r.reply}}</p>}
+              <button (click)="choose(r,r.visible?'Hide':'Restore')">{{r.visible?'Hide':'Restore'}}</button>
+            }
             @case('cases'){
               <p>{{lookup('orders',r.orderId)?.shopName}} · {{lookup('users',r.reporter)?.name}} · {{date(r.createdAt)}}</p>
               <p>{{r.message}}</p>
@@ -89,6 +102,7 @@
               <h3>{{action}} · {{title(r)}}</h3>
               @if(tab==='shops'){<p>Approval publishes a limited listing. Other decisions hide the shop and products. Suspension and deactivation lock profile changes until reapproval.</p>}
               @if(tab==='items'){<p>Unblocked products stay hidden until the shop shows them again.</p>}
+              @if(tab==='reviews'){<p>This applies to both the review and reply. Your reason stays in the private activity log.</p>}
               @if(tab==='cases'){<p>The reporter sees your response. This does not change payment or order status.</p>}
               @if(tab==='users'){<p>Pausing restricts private marketplace access. Records are retained.</p>}
               <label>Decision note<textarea required maxlength="300" name="reason" [(ngModel)]="reason" rows="2"></textarea></label>

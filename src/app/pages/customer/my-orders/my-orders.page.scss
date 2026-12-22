@@ -129,7 +129,7 @@ ion-header ion-toolbar {
             flex: 1;
 
             &.active {
-              color: var(--ion-color-primary);
+              color: var(--cc-accent, var(--ion-color-primary));
               font-weight: 700;
             }
           }
@@ -200,7 +200,7 @@ ion-header ion-toolbar {
             align-items: center;
             gap: 5px;
             font-size: 13px;
-            color: var(--ion-color-primary);
+            color: var(--cc-accent, var(--ion-color-primary));
             font-weight: 600;
             margin: 0;
 
@@ -216,7 +216,7 @@ ion-header ion-toolbar {
         gap: 5px;
         background: none;
         border: none;
-        color: var(--ion-color-primary);
+        color: var(--cc-accent, var(--ion-color-primary));
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;

@@ -25,8 +25,8 @@ export async function review(id, approve, version) {
   }
   const name = shop.name.replace('/shops/', '/listings/');
   await api(':commit',{writes:[
-    {update:{name:shop.name,fields:{isActive:{booleanValue:approve}}},
-     updateMask:{fieldPaths:['isActive']},currentDocument:{updateTime:version || shop.updateTime}},
+    {update:{name:shop.name,fields:{isActive:{booleanValue:approve},reviewState:{stringValue:approve?'approved':'rejected'}}},
+     updateMask:{fieldPaths:['isActive','reviewState']},currentDocument:{updateTime:version || shop.updateTime}},
     approve ? {update:{name,fields}} : {delete:name}
   ]});
 }

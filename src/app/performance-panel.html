@@ -1,0 +1,69 @@
+<section>
+  <header>
+    <strong>{{owner ? 'Shop performance' : 'Business analytics'}}</strong>
+    <select aria-label="Reporting period" [(ngModel)]="days" (ngModelChange)="refresh()">
+      <option [ngValue]="7">Last 7 days</option>
+      <option [ngValue]="30">Last 30 days</option>
+      <option [ngValue]="90">Last 90 days</option>
+      <option [ngValue]="0">All time</option>
+    </select>
+    @if (!owner) {
+      <select aria-label="Shop" [ngModel]="selected" (ngModelChange)="choose($event)">
+        <option value="">All shops</option>
+        @for(s of shops;track s.id){<option [value]="s.id">{{s.name}}</option>}
+      </select>
+    }
+  </header>
+  <p>Records created in this period, including today in India. Figures reflect their current status.</p>
+  @if(report; as r){
+    <div class="metrics">
+      <div>Shop views<b>{{r.shopViews}}</b></div>
+      <div>Product views<b>{{r.productViews}}</b></div>
+      <div>New leads<b>{{r.leads}}</b></div>
+      <div>Lead conversion<b>{{r.conversion}}</b></div>
+      <div>Orders<b>{{r.total}}</b></div>
+      <div>Delivered<b>{{r.delivered}} · {{r.deliveryRate}}</b></div>
+      <div>Quote acceptance<b>{{r.acceptance}}</b></div>
+      <div>Rating · {{r.reviews}} reviews<b>{{r.rating}} ★</b></div>
+    </div>
+    <p>{{r.active}} open orders · {{r.cancelled}} cancelled, declined or refunded · {{r.accepted}} of {{r.quoted}} quoted orders accepted</p>
+    <p>{{r.buyers}} of {{r.leads}} leads have a delivered order. Each customer counts once per shop. {{r.followUp}} open leads.</p>
+    <p>Leads with call clicks {{r.calls}} · WhatsApp clicks {{r.whatsapp}} · Customer-reported offline purchases {{r.offline}}</p>
+    <h3>Custom order payments</h3>
+    <div class="metrics">
+      <div>Advances<b>{{money(r.advances)}}</b></div>
+      <div>Balances<b>{{money(r.balances)}}</b></div>
+      <div>Refunds<b>{{money(r.refunds)}}</b></div>
+      <div>Net received<b>{{money(r.net)}}</b></div>
+    </div>
+    <p>Delivered custom order value <strong>{{money(r.sales)}}</strong>. Net includes confirmed receipts on open orders and deducts acknowledged refunds. Offline reports and standard orders are excluded. Local payments are simulated.</p>
+    <h3>Marketing sources</h3>
+    <p>Referral leads <strong>{{r.referred}}</strong> · Delivered <strong>{{r.converted}}</strong> · Conversion <strong>{{r.referralRate}}</strong></p>
+    <p>Campaigns begin with blr_. Referral codes begin with ref_CC. Views alone do not count as referrals.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Source</th><th>Views</th><th>Leads</th><th>Converted</th><th>Offline</th></tr></thead>
+        <tbody>
+          @for(s of r.sources;track s.source){
+            <tr><td>{{s.source}}</td><td>{{s.views}}</td><td>{{s.leads}}</td><td>{{s.buyers}}</td><td>{{s.offline}}</td></tr>
+          } @empty {<tr><td colspan="5">No views or leads in this period.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <p>Views include shop and product visits counted once per page per session. Leads use the original source. Offline reports may overlap with deliveries.</p>
+  }
+  @if(comparison.length){
+    <h3>Shop comparison</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Shop</th><th>Leads</th><th>Converted</th><th>Delivered</th><th>Rating</th></tr></thead>
+        <tbody>
+          @for(s of comparison;track s.id){
+            <tr><td><button (click)="choose(s.id)">{{s.name}}</button></td><td>{{s.result.leads}}</td>
+            <td>{{s.result.conversion}}</td><td>{{s.result.delivered}}</td><td>{{s.result.rating}}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

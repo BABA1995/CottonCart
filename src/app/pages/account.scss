@@ -1,10 +1,10 @@
-ion-content { --background: #f2f5fa; }
-main { max-width: 540px; margin: 24px auto 72px; padding: 24px; color: #172944; background:white; border-radius: 20px; }
+ion-content { --background: var(--cc-layer, #f2f5fa); }
+main { max-width: 540px; margin: 24px auto 72px; padding: 24px; color: var(--cc-accent, #172944); background:var(--cc-surface, white); border-radius: 20px; }
 label { display:block; font-size:14px; font-weight:600; margin:16px 0; }
-input { width:100%; display:block; margin-top:6px; border:1px solid #ced6df; background:white; padding:12px; color:#172944; border-radius:10px; }
+input { width:100%; display:block; margin-top:6px; border:1px solid var(--cc-line, #ced6df); background:var(--cc-surface, white); padding:12px; color:var(--cc-accent, #172944); border-radius:10px; }
 button { background:#23498a; color:white; font-weight:600; padding:14px 18px; border-radius:10px; }
-button.link { color:#23498a; background:none; padding-left:0; }
+button.link { color:var(--cc-accent, #23498a); background:none; padding-left:0; }
 button:disabled {opacity:.5}
-p { line-height:1.5; color:#52637a; }
+p { line-height:1.5; color:var(--cc-accent, #52637a); }
 img { display:block; width:180px; margin:8px auto; }
 a { overflow-wrap:anywhere; }

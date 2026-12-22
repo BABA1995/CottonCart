@@ -2,8 +2,16 @@ import { environment } from '../environments/environment';
 import { browse, requireRole } from './role.guard';
 import { Routes } from '@angular/router';
 
+function inboxRoutes(role:'customer'|'shop'): Routes {
+  return ['','/:id'].map(suffix=>({
+    path:role+'/inbox'+suffix, canMatch:[()=>!environment.production && ['demo-cottoncart','cottoncart-dev'].includes(environment.firebase.projectId)],
+    canActivate:[requireRole(role)], loadComponent:()=>import('./inbox.page').then(m=>m.InboxPage)
+  }));
+}
+
 export const routes: Routes = [
-  {path:'admin',canMatch:[()=>environment.firebase.projectId==='demo-cottoncart' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)],loadComponent:()=>import('./admin.page').then(m=>m.AdminPage)},
+  {path:'admin',canMatch:[()=>['demo-cottoncart','cottoncart-dev'].includes(environment.firebase.projectId) && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)],loadComponent:()=>import('./admin.page').then(m=>m.AdminPage)},
+  ...inboxRoutes('customer'), ...inboxRoutes('shop'),
   // Default redirect
   { path: '', redirectTo: 'splash', pathMatch: 'full' },
 

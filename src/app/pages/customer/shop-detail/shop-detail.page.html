@@ -4,10 +4,10 @@
       <ion-back-button defaultHref="/customer" color="light"></ion-back-button>
     </ion-buttons>
     <ion-buttons slot="end" *ngIf="shop">
-      <ion-button fill="clear" color="light" (click)="callShop()">
+      <ion-button title="Call shop" aria-label="Call shop" fill="clear" color="light" (click)="callShop()">
         <ion-icon name="call-outline" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button fill="clear" color="light" (click)="whatsAppShop()">
+      <ion-button title="Contact on WhatsApp" aria-label="Contact on WhatsApp" fill="clear" color="light" (click)="whatsAppShop()">
         <ion-icon name="logo-whatsapp" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -26,7 +26,7 @@
 
     <!-- ── Hero ────────────────────────────────────────────────── -->
     <div class="shop-hero">
-      <img *ngIf="shop.imageUrl" [src]="shop.imageUrl" [alt]="shop.name" class="hero-img" />
+       <img decoding="async" *ngIf="shop.imageUrl" [src]="shop.imageUrl" [alt]="shop.name" class="hero-img" />
       <div *ngIf="!shop.imageUrl" class="hero-initials">{{ getInitials(shop.name) }}</div>
 
       <div class="hero-info-card">
@@ -49,6 +49,7 @@
     </div>
 
     <!-- ── Info Section ──────────────────────────────────────────── -->
+    <app-marketing [shop]="shop" />
     <div class="info-section">
 
       <div class="info-row">
@@ -124,7 +125,7 @@
         <div class="item-card" *ngFor="let item of shopItems" (click)="goToItemDetail(item)">
 
           <div class="item-thumb">
-            <img *ngIf="item.images?.length" [src]="item.images[0]" [alt]="item.name" />
+            <img loading="lazy" decoding="async" *ngIf="item.images?.length" [src]="item.images[0]" [alt]="item.name" />
             <div class="no-thumb" *ngIf="!item.images?.length">
               <ion-icon name="cube-outline"></ion-icon>
             </div>
@@ -148,6 +149,7 @@
       </div>
     </div>
 
+    <app-shop-reviews [shopId]="shop.id!" />
     <div style="height: 60px;"></div>
   </ng-container>
 

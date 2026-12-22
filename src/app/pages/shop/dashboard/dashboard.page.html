@@ -5,7 +5,9 @@
       <span *ngIf="!myShop && !loadingShop">Shop Dashboard</span>
     </ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="clear" color="light" (click)="logout()">
+      <app-theme-toggle />
+      <app-inbox-link />
+      <ion-button title="Sign out" aria-label="Sign out" fill="clear" color="light" (click)="logout()">
         <ion-icon name="log-out-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -160,26 +162,43 @@
       @if(myShop.reason){<p>{{myShop.reason}}</p>}
     </div>
 
+    <app-marketing [shop]="myShop" [owner]="true" />
+    @if(ordersError){<p role="alert">Could not load orders. Reopen your dashboard to retry.</p>}
+    @if(ordersLoaded){
     <!-- Stats Row -->
     <div class="stats-row">
       <div class="stat-card">
         <ion-icon name="receipt-outline" color="primary"></ion-icon>
-        <span class="stat-num">{{ totalOrders }}</span>
+        <span class="stat-num">{{ totals.total }}</span>
         <span class="stat-lbl">Total</span>
       </div>
       <div class="stat-card">
         <ion-icon name="time-outline" color="warning"></ion-icon>
-        <span class="stat-num">{{ pendingOrders }}</span>
+        <span class="stat-num">{{ totals.pending }}</span>
         <span class="stat-lbl">Pending</span>
       </div>
       <div class="stat-card">
         <ion-icon name="checkmark-circle-outline" color="success"></ion-icon>
-        <span class="stat-num">{{ deliveredOrders }}</span>
+        <span class="stat-num">{{ totals.delivered }}</span>
         <span class="stat-lbl">Delivered</span>
       </div>
     </div>
 
     <!-- Quick Actions -->
+    @if(localAnalytics && analytics){
+      <ion-button expand="block" fill="outline" [attr.aria-expanded]="performanceOpen"
+        (click)="performanceOpen=!performanceOpen">{{performanceOpen ? 'Hide performance' : 'Shop performance'}}</ion-button>
+      @if(performanceOpen){
+        @if(analytics | async; as data){
+          @if(data==='error'){<p role="alert">Could not load performance. Close and reopen to retry.</p>}
+          @else{
+            <app-performance [owner]="currentUid" [orders]="allOrders" [leads]="data.leads"
+              [visits]="data.visits" [reviews]="data.reviews" />
+          }
+        } @else {<p>Loading performance…</p>}
+      }
+    }
+    }
     <div class="actions-section">
       <div class="section-title">Quick Actions</div>
       <ion-button expand="block" (click)="goToLeads()">Customer leads &amp; follow-ups</ion-button>

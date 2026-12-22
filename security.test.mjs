@@ -14,7 +14,7 @@ setLogLevel('silent');
 const denied = promise => assert.rejects(promise, { code: 'permission-denied' });
 const projectId = 'demo-cottoncart';
 
-test('CottonCart V0.7 local access controls', { timeout: 60000 }, async t => {
+test('CottonCart V0.13 local access controls', { timeout: 60000 }, async t => {
   async function client(role) {
     const name = randomUUID();
     const app = initializeApp({ projectId, apiKey: 'demo-cottoncart-local-only' }, name);
@@ -75,6 +75,9 @@ test('CottonCart V0.7 local access controls', { timeout: 60000 }, async t => {
       reviewCount: 0, totalOrders: 0, createdAt: serverTimestamp() };
     await denied(setDoc(doc(c.db, 'shops', c.uid), { ...data, uid: c.uid }));
     await denied(setDoc(store(shop), {...data,isActive:true}));
+    await denied(setDoc(store(shop),{...data,minPrice:'invalid'}));
+    await denied(setDoc(store(shop),{...data,imageUrl:'https://example.invalid/demo.png'}));
+    await denied(setDoc(store(shop),{...data,lat:92}));
     await setDoc(store(shop), data);
     await denied(getDoc(store(c)));
     await denied(updateDoc(store(shop),{isActive:true}));
@@ -102,6 +105,10 @@ test('CottonCart V0.7 local access controls', { timeout: 60000 }, async t => {
   });
   await t.test('catalog visibility and ownership', async () => {
     await setDoc(item(shop), { shopId: shop.uid, price: 200, isActive: false });
+    await denied(updateDoc(item(shop),{stockCount:-1}));
+    await denied(updateDoc(item(shop),{images:['https://example.invalid/demo.jpg']}));
+    await denied(updateDoc(item(shop),{images:['','','','']}));
+    await denied(updateDoc(item(shop),{images:['data:image/png;base64,'+'A'.repeat(200008)]}));
     await denied(getDoc(item(c)));
     await denied(getDoc(item(guest)));
     await denied(deleteDoc(item(rival)));
@@ -188,7 +195,9 @@ test('CottonCart V0.7 local access controls', { timeout: 60000 }, async t => {
   await t.test('custom quote, correction, 30% rounding, balance correction and delivery gate',()=>checkQuotes(c,shop,other,'Demo',true));
   await t.test('profile edits withdraw listings and products until reapproved', async () => {
     const batch = writeBatch(shop.db);
-    batch.update(store(shop),{isActive:false,hours:'9–5'});
+    assert.equal((await getDoc(store(shop))).data().reviewState,'approved');
+    await denied(updateDoc(store(shop),{isActive:false,hours:'9–5'}));
+    batch.update(store(shop),{isActive:false,reviewState:'pending',hours:'9–5'});
     batch.delete(doc(shop.db,'listings',shop.uid));
     await batch.commit();
     await denied(getDoc(item(guest)));

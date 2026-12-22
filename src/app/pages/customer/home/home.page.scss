@@ -47,7 +47,8 @@ ion-header ion-toolbar {
 .home-searchbar {
   --background: rgba(255, 255, 255, 0.15);
   --color: white;
-  --placeholder-color: rgba(255, 255, 255, 0.7);
+  --placeholder-color: #fff;
+  --placeholder-opacity: .9;
   --icon-color: rgba(255, 255, 255, 0.7);
   --border-radius: 12px;
   --box-shadow: none;
@@ -57,7 +58,7 @@ ion-header ion-toolbar {
 // ─── Greeting ────────────────────────────────────────────────────────────────
 
 .greeting-section {
-  padding: 20px 16px 4px;
+  padding: 8px 16px 4px;
 
   h2 {
     font-size: 22px;
@@ -92,7 +93,7 @@ ion-header ion-toolbar {
     font-weight: 500;
     border-radius: 20px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color .18s ease, color .18s ease;
 
     &.chip-active {
       --background: var(--ion-color-primary);
@@ -116,8 +117,8 @@ ion-header ion-toolbar {
 
   ion-segment-button {
     --color: var(--ion-color-medium);
-    --color-checked: var(--ion-color-primary);
-    --indicator-color: white;
+    --color-checked: var(--cc-accent, var(--ion-color-primary));
+    --indicator-color: var(--cc-accent, var(--ion-color-primary));
     font-size: 13px;
     min-height: 36px;
   }
@@ -304,7 +305,7 @@ ion-header ion-toolbar {
 
         .tag {
           background: rgba(var(--ion-color-primary-rgb), 0.1);
-          color: var(--ion-color-primary-shade);
+          color: var(--cc-accent, var(--ion-color-primary));
           border-radius: 6px;
           padding: 3px 9px;
           font-size: 11px;
@@ -384,12 +385,32 @@ ion-header ion-toolbar {
 // (Leaflet injects markers into <body>, so they need global scope)
 
 .filters { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 16px; }
-.filters select,.filters input[type=number] { flex:1 1 100px; min-width:0; padding:10px; border:1px solid #d2e0d8; border-radius:10px; background:white; color:#163c30; }
-.filters label,.filters button,.save,.enquiries,.product-match {font-size:14px;background:transparent;color:#176444;font-weight:600;padding:8px 4px}
-.enquiries {background:white;padding:10px 14px;border-radius:18px}
-.product-match {display:block;text-align:left;width:100%;border-bottom:1px solid #e8efea}
+.filters select,.filters input[type=number] { flex:1 1 100px; min-width:0; padding:10px; border:1px solid var(--cc-line, #d2e0d8); border-radius:10px; background:var(--cc-surface, white); color:var(--cc-accent, #163c30); }
+.filters label,.filters button,.save,.enquiries,.product-match {font-size:14px;background:transparent;color:var(--cc-accent, #176444);font-weight:600;padding:8px 4px}
+.enquiries {background:var(--cc-surface, white);padding:10px 14px;border-radius:18px}
+.product-match {display:block;text-align:left;width:100%;border-bottom:1px solid var(--cc-line, #e8efea)}
 
 .compare-panel {padding:0 16px 16px}
 .comparison {display:flex;gap:8px;overflow:auto}
-.comparison button {flex:1 0 145px;display:grid;gap:8px;text-align:left;background:#eaf5ef;color:#214d39;border-radius:12px;padding:14px;line-height:1.35}
+.comparison button {flex:1 0 145px;display:grid;gap:8px;text-align:left;background:var(--cc-layer, #eaf5ef);color:var(--cc-accent, #214d39);border-radius:12px;padding:14px;line-height:1.35}
 .footer-row {flex-wrap:wrap;gap:6px}
+
+.location-text{min-width:0}
+.loc-city{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.greeting-section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.greeting-section h2{margin:0}
+.enquiries{box-shadow:var(--cc-shadow)}
+.filters{gap:8px;padding-block:10px 4px}
+.filters select,.filters input[type=number]{font-size:14px;padding:9px 6px;min-height:42px;color:var(--cc-ink,#153b30)}
+.filters select:first-child{flex-grow:1.45;flex-basis:124px}
+.filters input[type=number]{flex-basis:75px}
+.filters input::placeholder{color:var(--cc-muted,#58675f)}
+.view-toggle ion-segment-button{min-height:40px}
+.view-toggle ion-segment-button ion-icon{font-size:18px}
+@media(max-width:375px){
+  .filters select:first-child{flex-basis:100%}
+  .location-row{padding-inline:4px;gap:2px}
+  .loc-label{display:none}
+  .location-row .loc-city{font-size:12px}
+  ion-buttons ion-button{width:34px;margin:0}
+}

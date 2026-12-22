@@ -46,7 +46,7 @@
 
       <!-- Thumbnail strip -->
       <div class="thumb-strip" *ngIf="(item.images?.length || 0) > 1">
-        <img *ngFor="let img of item.images; let i = index"
+        <img loading="lazy" decoding="async" *ngFor="let img of item.images; let i = index"
           [src]="img" [class.active]="photoIndex === i"
           (click)="photoIndex = i" />
       </div>

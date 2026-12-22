@@ -1,3 +1,6 @@
+import { ReviewPanel } from '../../../review-panel';
+import { OrderHelp } from '../../../order-help';
+import { InboxLink } from '../../../inbox-link';
 import { orderLabel } from '../../../models/order.model';
 import { QuotePanel } from '../../../quote-panel';
 import { customized } from '../../../models/order.model';
@@ -25,7 +28,7 @@ import { OrderModel, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } fro
   templateUrl: './orders.page.html',
   styleUrls: ['./orders.page.scss'],
   standalone: true,
-  imports: [
+  imports: [ReviewPanel, OrderHelp,InboxLink,
     QuotePanel,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonSpinner, IonCard, IonCardContent, IonChip, IonLabel,

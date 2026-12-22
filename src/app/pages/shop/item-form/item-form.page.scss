@@ -3,7 +3,7 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 .form-wrapper { padding: 12px 12px 0; }
 
 .form-section {
-  background: white; border-radius: 14px; padding: 14px;
+  background: var(--cc-surface, white); border-radius: 14px; padding: 14px;
   margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05);
 
   .section-label {
@@ -67,7 +67,7 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
   .slot-actions { display: flex; align-items: center; gap: 6px; }
 
   .slot-pick {
-    font-size: 12px; font-weight: 600; color: var(--ion-color-primary);
+    font-size: 12px; font-weight: 600; color: var(--cc-accent, var(--ion-color-primary));
     cursor: pointer; padding: 2px 0;
     &.disabled { opacity: .4; pointer-events: none; }
   }
@@ -100,10 +100,10 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
   .cotton-name { font-size: 12px; font-weight: 600; color: var(--ion-color-dark); text-align: center; }
 
   &.active {
-    border-color: var(--ion-color-primary);
+    border-color: var(--cc-accent, var(--ion-color-primary));
     background: rgba(var(--ion-color-primary-rgb), .08);
     .cotton-badge { background: var(--ion-color-primary); color: white; }
-    .cotton-name  { color: var(--ion-color-primary); }
+    .cotton-name  { color: var(--cc-accent, var(--ion-color-primary)); }
   }
 }
 

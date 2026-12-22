@@ -1,3 +1,4 @@
+import { firstSource, referralPattern } from '../models/marketing';
 import { environment } from '../../environments/environment';
 import { Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
@@ -31,8 +32,9 @@ export class LeadService {
   private source(shopId: string) {
     const key = 'origin:' + shopId;
     const src = new URLSearchParams(location.search).get('utm_source');
-    if (!sessionStorage.getItem(key) && src && /^[a-zA-Z0-9_-]{1,32}$/.test(src)) sessionStorage.setItem(key,src);
-    return sessionStorage.getItem(key) || 'direct';
+    const source=firstSource(sessionStorage.getItem(key),src);
+    if(source) sessionStorage.setItem(key,source);
+    return source || 'direct';
   }
 
   async visit(shopId: string, itemId = '') {
@@ -59,7 +61,7 @@ export class LeadService {
     const ref = doc(this.db,'leads',customerId + '_' + shopId);
     const source = this.source(shopId);
     const newOrder = order ? doc(collection(this.db,'orders')) : null;
-    return runTransaction(this.db,async tx => {
+    const save = (source:string)=>runTransaction(this.db,async tx => {
       const previous = (await tx.get(ref)).data() as Lead | undefined;
       const reference = previous?.reference || 'CC-' + crypto.randomUUID().slice(0,13).toUpperCase();
       const now = serverTimestamp();
@@ -69,6 +71,14 @@ export class LeadService {
       if (newOrder) tx.set(newOrder,{...order,leadId:ref.id,createdAt:now,updatedAt:now});
       return reference;
     });
+    try { return await save(source); }
+    catch (e) {
+      // A self-referral or invalid link must never prevent an otherwise valid order.
+      if(!referralPattern.test(source) || (e as {code?:string}).code!=='permission-denied') throw e;
+      const ref=await save('direct');
+      sessionStorage.removeItem('origin:'+shopId);
+      return ref;
+    }
   }
 
   async contact(shop: ShopModel, channel: 'call'|'whatsapp'|'directions', item?: ShopItem) {

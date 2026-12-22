@@ -32,7 +32,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['orderId','reporter','message','status','createdAt'])
         && request.resource.data.status == 'Open' && request.resource.data.createdAt == request.time
         && request.resource.data.message is string && request.resource.data.message.size() <= 500
-        && request.resource.data.message.size() > 0
+        && request.resource.data.message.matches('(?s).*[^[:space:]].*')
         && involved(get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data);
       allow update: if decision(['status'])
         && ((resource.data.status in ['Open','Resolved'] && request.resource.data.status=='Investigating')
@@ -81,6 +81,24 @@ service cloud.firestore {
     function owner(uid) {
       return self(uid) && role('shop');
     }
+    // Keep local demo images self-contained and bounded, including direct SDK writes.
+    function localPhoto(v) {
+      return v is string && v.size() <= 200024
+        && (v == '' || v.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}'));
+    }
+    function validCatalogImages(images) {
+      return images is list && images.size() <= 3
+        && (images.size() < 1 || localPhoto(images[0]))
+        && (images.size() < 2 || localPhoto(images[1]))
+        && (images.size() < 3 || localPhoto(images[2]));
+    }
+    function validPublicShop(d) {
+      return localPhoto(d.get('imageUrl','')) && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+        && d.get('minPrice',0) is number && d.get('minPrice',0) >= 0
+        && d.get('maxPrice',0) is number && d.get('maxPrice',0) >= 0
+        && d.get('lat',0) is number && d.get('lat',0) >= -90 && d.get('lat',0) <= 90
+        && d.get('lng',0) is number && d.get('lng',0) >= -180 && d.get('lng',0) <= 180;
+    }
     function activeShop(id) {
       return get(/databases/$(database)/documents/shops/$(id)).data.isActive == true;
     }
@@ -120,6 +138,7 @@ service cloud.firestore {
     match /shops/{shopId} {
       allow read: if owner(shopId) || (role('customer') && resource.data.isActive == true);
       allow create: if owner(shopId) && request.resource.data.uid == shopId
+        && validPublicShop(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.isActive == false
         && request.resource.data.totalOrders == 0 && request.resource.data.rating == 0
@@ -128,6 +147,7 @@ service cloud.firestore {
           'state','ownerName','pincode','lat','lng','tags','minPrice','maxPrice','imageUrl',
           'isActive','totalOrders','reviewCount','rating','createdAt']);
       allow update: if owner(shopId) && request.resource.data.isActive == false
+        && validPublicShop(request.resource.data)
         && !(resource.data.get('reviewState','pending') in ['suspended','inactive'])
         && request.resource.data.get('reviewState','pending') == 'pending'
         && !request.resource.data.keys().hasAny(['reason','reviewedAt'])
@@ -151,17 +171,42 @@ service cloud.firestore {
             'fabricType','hasFilling','stockCount','isActive','tags','mrp','fabricGsm','threadCount','fabricMetersUsed',
             'color','careInstructions','cottonType','fillWeightKg','shopId','createdAt','updatedAt'])
           && request.resource.data.shopId == shopId
+          && validCatalogImages(request.resource.data.get('images',[]))
+          && request.resource.data.get('stockCount',0) is int && request.resource.data.get('stockCount',0) >= 0
           && request.resource.data.price is number && request.resource.data.price >= 0
           && request.resource.data.isActive is bool;
         allow delete: if owner(shopId) && !resource.data.get('blocked',false);
       }
     }
 
+    // A code resolves to a shop only. Referrer identity stays in the private record.
+    match /invites/{code} {
+      allow get: if activeShop(resource.data.shopId);
+      allow create: if role('customer') && code.matches('ref_CC[A-F0-9]{10}')
+        && request.resource.data.keys().hasOnly(['shopId'])
+        && activeShop(request.resource.data.shopId)
+        && self(getAfter(/databases/$(database)/documents/referrers/$(code)).data.ownerId)
+        && getAfter(/databases/$(database)/documents/referrers/$(code)).data.shopId == request.resource.data.shopId;
+    }
+    match /referrers/{code} {
+      allow read: if role('customer') && self(resource.data.ownerId);
+      allow create: if role('customer') && self(request.resource.data.ownerId)
+        && request.resource.data.keys().hasOnly(['shopId','ownerId'])
+        && getAfter(/databases/$(database)/documents/invites/$(code)).data.shopId == request.resource.data.shopId;
+    }
+    function validOrigin(d, lead) {
+      let source = d.source;
+      return source.matches('[a-zA-Z0-9_-]{1,32}') && (!source.matches('ref_.*')
+        || (source.matches('ref_CC[A-F0-9]{10}')
+          && get(/databases/$(database)/documents/invites/$(source)).data.shopId == d.shopId
+          && (!lead || get(/databases/$(database)/documents/referrers/$(source)).data.ownerId != request.auth.uid)));
+    }
+
     match /visits/{id} {
       allow create: if request.resource.data.keys().hasOnly(['shopId','itemId','source','kind','createdAt'])
         && request.resource.data.kind in ['shop','product']
         && request.resource.data.itemId is string && request.resource.data.itemId.size() <= 128
-        && request.resource.data.source.matches('[a-zA-Z0-9_-]{1,32}')
+        && validOrigin(request.resource.data,false)
         && request.resource.data.createdAt == request.time && activeShop(request.resource.data.shopId);
       allow read: if owner(resource.data.shopId);
     }
@@ -202,12 +247,67 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['customerId','shopId','shopName','reference','createdAt','lastAt','actions','product','source'])
         && request.resource.data.shopName == get(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.name
         && request.resource.data.reference.matches('CC-[A-F0-9]{8}-[A-F0-9]{4}')
-        && request.resource.data.source.matches('[a-zA-Z0-9_-]{1,32}')
+        && validOrigin(request.resource.data,true)
         && request.resource.data.createdAt == request.time && activity(request.resource.data,{});
       allow update: if (owner(resource.data.shopId)
           && sellerEdit(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()))
         || (role('customer') && self(resource.data.customerId)
           && customerEdit(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()));
+    }
+
+    function participant(d) {
+      return (role('customer') && self(d.customerId)) || owner(d.shopId);
+    }
+    // One review per delivered order. Only public fields belong here.
+    match /reviews/{orderId} {
+      function order() {
+        return get(/databases/$(database)/documents/orders/$(orderId)).data;
+      }
+      function stars(n) { return n is int && n >= 1 && n <= 5; }
+      function validReviewText(s) {
+        return s is string && s.size() <= 500 && s.matches('(?s).*[^[:space:]].*');
+      }
+      function validReview(d) {
+        return role('customer') && self(order().customerId) && order().status == 'delivered'
+          && d.shopId == order().shopId && d.visible == true && d.createdAt == request.time
+          && d.keys().hasOnly(['shopId','visible','createdAt','overall','quality','delivery','service','comment'])
+          && stars(d.overall) && stars(d.quality) && stars(d.delivery) && stars(d['service'])
+          && validReviewText(d['comment']);
+      }
+      function reply(d) {
+        return owner(resource.data.shopId) && resource.data.visible && !('reply' in resource.data)
+          && d.diff(resource.data).affectedKeys().hasOnly(['reply','repliedAt'])
+          && validReviewText(d.reply) && d.repliedAt == request.time;
+      }
+      allow read: if resource.data.visible == true || admin();
+      allow get: if participant(order());
+      allow create: if validReview(request.resource.data);
+      allow update: if reply(request.resource.data) || (admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visible'])
+        && request.resource.data.visible == !resource.data.visible);
+    }
+
+    match /orderMessages/{messageId} {
+      function linked(d) {
+        let order = get(/databases/$(database)/documents/orders/$(d.orderId)).data;
+        return d.customerId == order.customerId && d.shopId == order.shopId;
+      }
+      allow read: if participant(resource.data);
+      allow create: if participant(request.resource.data)
+        && request.resource.data.keys().hasOnly(['orderId','customerId','shopId','senderId','text','createdAt'])
+        && self(request.resource.data.senderId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && request.resource.data.text.matches('(?s).*[^[:space:]].*')
+        && request.resource.data.orderId is string && request.resource.data.orderId.matches('[^/]+')
+        && linked(request.resource.data);
+    }
+    match /users/{uid}/inboxReads/{orderId} {
+      allow read: if self(uid) && enabled();
+      allow create, update: if self(uid) && participant(get(/databases/$(database)/documents/orders/$(orderId)).data)
+        && request.resource.data.keys().hasOnly(['seenAt'])
+        && request.resource.data.seenAt is timestamp && request.resource.data.seenAt <= request.time
+        && (resource == null || request.resource.data.seenAt >= resource.data.seenAt);
     }
 
     match /orders/{orderId} {

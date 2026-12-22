@@ -1,22 +1,22 @@
-ion-content{--background:#f4f7f5}
-main{margin:auto;padding:20px 16px 100px;max-width:760px;color:#19382f}
+ion-content{--background:var(--cc-layer, #f4f7f5)}
+main{margin:auto;padding:20px 16px 100px;max-width:760px;color:var(--cc-accent, #19382f)}
 h1{font-size:28px;font-weight:700;margin:8px 0 20px}
-p,small{line-height:1.55;color:#51645d}
+p,small{line-height:1.55;color:var(--cc-muted, #51645d)}
 button{background:#13634b;color:white;border-radius:10px;font-weight:600;padding:12px 15px}
-.back,.period button{background:transparent;color:#165c46}
+.back,.period button{background:transparent;color:var(--cc-accent, #165c46)}
 .back{padding-left:0}
 .period,.filters,.tags,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .period{gap:0;margin-bottom:12px}
-.period .on{background:#d5eee3}
+.period .on{background:var(--cc-tint, #d5eee3)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);border-radius:18px;background:#104e40;color:#d8eee6;padding:18px;gap:22px 8px;font-size:13px}
 b{display:block;font-size:25px;color:white;margin-bottom:4px}
-article,details{background:white;border:1px solid #dde8e2;border-radius:16px;padding:18px;margin:14px 0;overflow-wrap:anywhere}
+article,details{background:var(--cc-surface, white);border:1px solid var(--cc-line, #dde8e2);border-radius:16px;padding:18px;margin:14px 0;overflow-wrap:anywhere}
 summary{cursor:pointer;font-weight:600}
 .line{justify-content:space-between;margin-bottom:8px}
-span,.due{font-size:13px;font-weight:600;color:#13634b;background:#e9f5ef;border-radius:8px;padding:6px 9px}
+span,.due{font-size:13px;font-weight:600;color:var(--cc-accent, #13634b);background:var(--cc-layer, #e9f5ef);border-radius:8px;padding:6px 9px}
 .tags{margin:12px 0}
-.tags span{font-weight:400;background:#f3f5f4}
-.due{color:#805008;background:#fff1d5}
-input,select{border:1px solid #c9d8d1;border-radius:10px;color:#19382f;background:white;padding:12px;width:100%;min-width:0}
+.tags span{font-weight:400;background:var(--cc-layer, #f3f5f4)}
+.due{color:var(--cc-ink, #805008);background:var(--cc-layer, #fff1d5)}
+input,select{border:1px solid var(--cc-line, #c9d8d1);border-radius:10px;color:var(--cc-accent, #19382f);background:var(--cc-surface, white);padding:12px;width:100%;min-width:0}
 .filters input{flex:2 1 210px}.filters select{flex:1 1 125px}
 label{display:block;margin:14px 0;font-size:14px}label input,label select{margin-top:6px}

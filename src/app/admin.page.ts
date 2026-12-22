@@ -1,3 +1,5 @@
+import { ThemeToggle } from './appearance';
+import { PerformancePanel } from './performance-panel';
 import { Component, NgZone, inject, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular/standalone';
@@ -8,6 +10,9 @@ import { environment } from '../environments/environment';
 import { ORDER_STATUS_LABELS, OrderStatus } from './models/order.model';
 
 interface Row {
+  kind:string; leadId?:string; actions?:{call?:unknown;whatsapp?:unknown};
+  receivedAt?:Timestamp; balanceReceivedAt?:Timestamp; advancePaise?:number; balancePaise?:number; refundPaise?:number;
+  visible:boolean; overall:number; quality:number; delivery:number; service:number; comment:string; reply?:string;
   id:string; path:string; name:string; ownerName:string; phone:string; address:string; city:string; state:string;
   pincode:string; isActive:boolean; reviewState:string; reason:string; upi:string; reviewed:boolean; role:string;
   disabled:boolean; shopId:string; shopName:string; price:number; blocked:boolean; status:string; orderId:string;
@@ -32,10 +37,10 @@ function localServices(){
 }
 
 const tabs={shops:'Shops',paymentSettings:'Payment IDs',users:'Accounts',items:'Products',orders:'Orders',
-  leads:'Leads',cases:'Complaints',audit:'Activity'};
+  leads:'Leads',reviews:'Reviews',cases:'Complaints',audit:'Activity'};
 type Tab=keyof typeof tabs;
 type Source=Tab|'visits'|'deletionRequests';
-@Component({standalone:true,imports:[FormsModule,IonContent],templateUrl:'./admin.page.html',styleUrls:['./admin.page.scss']})
+@Component({standalone:true,imports:[ThemeToggle,FormsModule,IonContent,PerformancePanel],templateUrl:'./admin.page.html',styleUrls:['./admin.page.scss']})
 export class AdminPage implements OnDestroy {
   private api=localServices();
   private zone=inject(NgZone);
@@ -43,9 +48,12 @@ export class AdminPage implements OnDestroy {
   private timer?:ReturnType<typeof setTimeout>;
   challenge?:ConfirmationResult;
   code=''; signed=false; busy=false; error=''; notice='';
+  analyticsOpen=false;
+  private loaded=new Set<Source>();
+  get analyticsReady(){return (['orders','leads','shops','visits','reviews'] as Source[]).every(k=>this.loaded.has(k));}
   tabs=tabs; keys=Object.keys(tabs) as Tab[];
   tab:Tab='shops'; search=''; pending=false;
-  rows:Record<Source,Row[]>={shops:[],paymentSettings:[],users:[],items:[],orders:[],cases:[],leads:[],visits:[],audit:[],deletionRequests:[]};
+  rows:Record<Source,Row[]>={shops:[],paymentSettings:[],users:[],items:[],orders:[],reviews:[],cases:[],leads:[],visits:[],audit:[],deletionRequests:[]};
   selected?:Row; action=''; reason=''; checked=false;
   labels=ORDER_STATUS_LABELS;
   label(status:string){return this.labels[status as OrderStatus] || status;}
@@ -55,6 +63,7 @@ export class AdminPage implements OnDestroy {
   short(id:string){return '#'+id.slice(-6).toUpperCase();}
   title(r:Row){
     if(this.tab==='paymentSettings')return this.shopName(r.id);
+    if(this.tab==='reviews')return this.shopName(r.shopId)+' · '+this.short(r.id);
     if(this.tab==='cases')return 'Order '+this.short(r.orderId);
     if(this.tab==='orders')return this.short(r.id)+' · '+r.shopName;
     return r.name || r.reference || r.subject || r.id;
@@ -64,6 +73,7 @@ export class AdminPage implements OnDestroy {
       case 'shops': return r.isActive?'Published':r.reviewState||'pending';
       case 'paymentSettings':return r.reviewed?'Verified':r.reason?'Rejected':'Pending';
       case 'users':return r.disabled?'Paused':r.role;
+      case 'reviews':return r.visible?'Public':'Hidden';
       case 'items':return r.blocked?'Blocked':r.isActive?'Active':'Hidden';
       case 'orders':return this.label(r.status);
       case 'leads':return r.stage||'New';
@@ -107,14 +117,16 @@ export class AdminPage implements OnDestroy {
       for(const source of Object.keys(this.rows) as Source[]){
         const ref=source==='items'?collectionGroup(this.api.db,source):collection(this.api.db,source);
         this.subs.push(onSnapshot(ref,s=>this.zone.run(()=>{
+          this.loaded.add(source);
           this.rows[source]=s.docs.map(d=>({...d.data(),id:d.id,path:d.ref.path} as Row))
             .sort((a,b)=>(b.at||b.createdAt)?.toMillis()-(a.at||a.createdAt)?.toMillis());
-        }),()=>this.zone.run(()=>{this.error='Could not load '+source+'. Check the emulator or sign in again.';})));
+        }),()=>this.zone.run(()=>{this.loaded.delete(source);this.error='Could not load '+source+'. Check the emulator or sign in again.';})));
       }
     }catch{await signOut(this.api.auth);this.error='Access denied. Request a fresh code and run the local admin helper.';}
     finally{this.busy=false;this.code='';}
   }
   logout(){
+    this.analyticsOpen=false;this.loaded.clear();
     this.signed=false;this.challenge=undefined;clearTimeout(this.timer);
     this.subs.splice(0).forEach(stop=>stop());
     for(const k of Object.keys(this.rows) as Source[])this.rows[k]=[];
@@ -159,6 +171,7 @@ export class AdminPage implements OnDestroy {
         }else if(tab==='paymentSettings')tx.update(ref,{...decision,reviewed:action==='Verify'});
         else if(tab==='users')tx.update(ref,{...decision,disabled:action==='Pause'});
         else if(tab==='items')tx.update(ref,{...decision,blocked:action==='Block',isActive:false});
+        else if(tab==='reviews')tx.update(ref,{visible:action==='Restore'});
         else if(tab==='cases')tx.update(ref,{...decision,status:action==='Resolve'?'Resolved':'Investigating'});
         else throw Error('unsupported');
         tx.set(doc(collection(db,'audit')),{actor:auth.currentUser!.uid,subject,target:row.path,action,reason,at:serverTimestamp()});

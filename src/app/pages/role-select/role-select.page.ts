@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../../appearance';
 import { environment } from '../../../environments/environment';
 import { Component } from '@angular/core';
 import { NavController, IonContent, IonIcon, IonCard, IonCardContent } from '@ionic/angular/standalone';
@@ -9,10 +10,10 @@ import { bedOutline, personOutline, storefrontOutline, chevronForwardOutline } f
   templateUrl: './role-select.page.html',
   styleUrls: ['./role-select.page.scss'],
   standalone: true,
-  imports: [IonContent, IonIcon, IonCard, IonCardContent],
+  imports:[ThemeToggle,IonContent, IonIcon, IonCard, IonCardContent],
 })
 export class RoleSelectPage {
-  readonly local=environment.firebase.projectId==='demo-cottoncart';
+  readonly local=['demo-cottoncart','cottoncart-dev'].includes(environment.firebase.projectId);
 
   constructor(public navCtrl: NavController) {
     addIcons({ bedOutline, personOutline, storefrontOutline, chevronForwardOutline });

@@ -1,8 +1,13 @@
+import { CatalogWatch } from '../../../models/catalog-watch';
+import { ThemeToggle } from '../../../appearance';
+import { InviteEntry } from '../../../marketing-panel';
+import { bengaluruAreas } from '../../../models/marketing';
+import { InboxLink } from '../../../inbox-link';
 import { Lead, LeadService } from '../../../services/lead.service';
 import { OrderService } from '../../../services/order.service';
 import { ItemService } from '../../../services/item.service';
 import { ITEM_CATEGORIES, ShopItem } from '../../../models/shop-item.model';
-import { combineLatest, of, catchError } from 'rxjs';
+import { combineLatest } from 'rxjs';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +38,7 @@ import { ShopModel } from '../../../models/shop.model';
   templateUrl: './home.page.html',
   styleUrls: ['./home.page.scss'],
   standalone: true,
-  imports: [
+  imports:[ThemeToggle,InviteEntry,InboxLink,
     IonContent, IonHeader, IonToolbar, IonButtons, IonButton,
     IonIcon, IonSpinner, IonSearchbar,
     IonRefresher, IonRefresherContent,
@@ -45,6 +50,13 @@ import { ShopModel } from '../../../models/shop.model';
 })
 export class HomePage implements OnInit, OnDestroy {
 
+  get campaigns(){return this.authService.local || this.authService.online;}
+  areas:string[]=[];
+  browseArea(area:string){
+    this.resetFilters();
+    this.searchQuery=area;
+    this.applyFilter();
+  }
   allShops: ShopModel[]      = [];
   filteredShops: ShopModel[] = [];
   searchQuery                = '';
@@ -65,7 +77,15 @@ export class HomePage implements OnInit, OnDestroy {
     { key: 'custom', label: 'Custom'    },
   ];
 
-  private catalogSub?: Subscription;
+  private catalogWatch=new CatalogWatch();
+  private filterFrame=0;
+  shopKey=(_:number,shop:ShopModel)=>shop.id;
+  private queueFilter(){
+    if(!this.filterFrame) this.filterFrame=requestAnimationFrame(()=>{
+      this.filterFrame=0;
+      this.applyFilter();
+    });
+  }
   catalog: Record<string,ShopItem[]> = {};
   matches: Record<string,ShopItem[]> = {};
   productTypes = ITEM_CATEGORIES;
@@ -142,7 +162,8 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.catalogSub?.unsubscribe();
+    this.catalogWatch.destroy();
+    cancelAnimationFrame(this.filterFrame);
     this.followUpSub?.unsubscribe();
     this.map?.remove();
     this.shopsSub?.unsubscribe();
@@ -231,16 +252,11 @@ export class HomePage implements OnInit, OnDestroy {
     this.shopsSub = src$.subscribe({
       next: shops => {
         this.allShops = shops;
-        this.catalogSub?.unsubscribe();
-        this.catalog = {};
-        if (shops.length) {
-          this.catalogSub = combineLatest(shops.map(shop =>
-            this.items.getActiveShopItems(shop.id!).pipe(catchError(()=>of([] as ShopItem[])))
-          )).subscribe(groups=>{
-            groups.forEach((items,i)=>this.catalog[shops[i].id!]=items);
-            this.applyFilter();
-          });
-        }
+        this.areas=bengaluruAreas(shops);
+        this.catalogWatch.sync(shops.map(s=>s.id!),id=>this.items.getActiveShopItems(id).subscribe({
+          next:items=>{this.catalog[id]=items;this.queueFilter();},
+          error:()=>{delete this.catalog[id];this.queueFilter();}
+        }),id=>delete this.catalog[id]);
         this.applyFilter();
         this.loadingShops = false;
           },
@@ -348,7 +364,7 @@ export class HomePage implements OnInit, OnDestroy {
     this.filteredShops.forEach(shop => {
       if (!shop.lat || !shop.lng) return;
 
-      const escape = (v: string) => v.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const escape = (v: unknown) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const initials = escape(this.getInitials(shop.name));
 
       const marker = L.marker([shop.lat, shop.lng], {
@@ -371,9 +387,9 @@ export class HomePage implements OnInit, OnDestroy {
         <div class="map-popup">
           <strong>${escape(shop.name)}</strong><br>
           ${escape(shop.city)} · ${escape(shop.pincode)}<br>
-          ${shop.rating ? '⭐ ' + shop.rating : ''}
+          ${shop.rating ? '⭐ ' + escape(shop.rating) : ''}
           <br><button class="popup-view-btn">View shop</button>
-          ${shop.minPrice ? ' · From ₹' + shop.minPrice : ''}
+          ${shop.minPrice ? ' · From ₹' + escape(shop.minPrice) : ''}
         </div>
       `);
 

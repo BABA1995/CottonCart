@@ -1,3 +1,5 @@
+import { MarketingPanel } from '../../../marketing-panel';
+import { ShopReviews } from '../../../review-panel';
 import { LeadService } from '../../../services/lead.service';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
@@ -24,7 +26,7 @@ import { ShopItem, CATEGORY_MAP } from '../../../models/shop-item.model';
   templateUrl: './shop-detail.page.html',
   styleUrls: ['./shop-detail.page.scss'],
   standalone: true,
-  imports: [
+  imports: [MarketingPanel,ShopReviews,
     IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton,
     IonButton, IonIcon, IonSpinner, IonChip, IonLabel,
     NgIf, NgFor, DecimalPipe
@@ -63,10 +65,10 @@ export class ShopDetailPage implements OnInit, OnDestroy {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) { this.navCtrl.back(); return; }
 
-    this.sub = this.shopService.getShopById(id).subscribe({
+    this.sub = this.shopService.ratedShop(id).subscribe({
       next: shop => {
-        this.shop    = shop;
-        if (shop) void this.leads.visit(id);
+        if (shop && this.shop?.id !== id) void this.leads.visit(id);
+        this.shop = shop;
         this.loading = false;
       },
       error: () => {

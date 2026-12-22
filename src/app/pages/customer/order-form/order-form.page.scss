@@ -34,7 +34,7 @@ ion-header ion-toolbar {
 // ─── Section ─────────────────────────────────────────────────────────────────
 
 .form-section {
-  background: white;
+  background: var(--cc-surface, white);
   border-radius: 16px;
   padding: 16px;
   margin-bottom: 14px;
@@ -51,7 +51,7 @@ ion-header ion-toolbar {
 
     ion-icon {
       font-size: 20px;
-      color: var(--ion-color-primary);
+      color: var(--cc-accent, var(--ion-color-primary));
     }
 
     .optional {
@@ -94,9 +94,9 @@ ion-header ion-toolbar {
 
     &.selected {
       background: rgba(var(--ion-color-primary-rgb), 0.1);
-      border-color: var(--ion-color-primary);
+      border-color: var(--cc-accent, var(--ion-color-primary));
 
-      .opt-label { color: var(--ion-color-primary); }
+      .opt-label { color: var(--cc-accent, var(--ion-color-primary)); }
     }
 
     &:active { transform: scale(0.96); }
@@ -153,9 +153,9 @@ ion-header ion-toolbar {
 
     &.selected {
       background: rgba(var(--ion-color-primary-rgb), 0.1);
-      border-color: var(--ion-color-primary);
+      border-color: var(--cc-accent, var(--ion-color-primary));
 
-      .fab-label { color: var(--ion-color-primary); }
+      .fab-label { color: var(--cc-accent, var(--ion-color-primary)); }
     }
 
     &:active { transform: scale(0.96); }
@@ -218,9 +218,9 @@ ion-header ion-toolbar {
 
     &.selected {
       background: rgba(var(--ion-color-primary-rgb), 0.08);
-      border-color: var(--ion-color-primary);
+      border-color: var(--cc-accent, var(--ion-color-primary));
 
-      .cotton-label { color: var(--ion-color-primary); }
+      .cotton-label { color: var(--cc-accent, var(--ion-color-primary)); }
     }
 
     &:active { transform: scale(0.99); }
@@ -252,7 +252,7 @@ ion-header ion-toolbar {
     .weight-value {
       font-size: 28px;
       font-weight: 800;
-      color: var(--ion-color-primary);
+      color: var(--cc-accent, var(--ion-color-primary));
     }
 
     .weight-note {
@@ -264,7 +264,7 @@ ion-header ion-toolbar {
   .weight-custom {
     .dim-item {
       --border-radius: 10px;
-      --background: white;
+      --background: var(--cc-surface, white);
       --border-color: transparent;
       border-radius: 10px;
     }
@@ -341,7 +341,7 @@ ion-header ion-toolbar {
 // ─── Summary Card ────────────────────────────────────────────────────────────
 
 .summary-card {
-  background: white;
+  background: var(--cc-surface, white);
   border-radius: 16px;
   padding: 16px;
   margin-bottom: 16px;

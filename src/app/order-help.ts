@@ -25,7 +25,7 @@ export class OrderHelp implements OnDestroy {
   private db=inject(Firestore);
   private auth=inject(Auth);
   private stop?:()=>void;
-  local=environment.firebase.projectId==='demo-cottoncart';
+  local=['demo-cottoncart','cottoncart-dev'].includes(environment.firebase.projectId);
   cases:{id:string;message:string;status:string;reason?:string}[]=[];
   message='';error='';busy=false;
   toggle(event:Event){

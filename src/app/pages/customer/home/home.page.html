@@ -5,24 +5,26 @@
 
   <!-- Location + Icons -->
   <ion-toolbar color="primary">
-    <div class="location-row" (click)="detectLocation()" style="cursor:pointer">
+    <div class="location-row" title="Find shops near me" role="button" tabindex="0" (keydown.enter)="detectLocation()" (keydown.space)="$event.preventDefault();detectLocation()" (click)="detectLocation()" style="cursor:pointer">
       <ion-icon name="location-outline" class="loc-icon"></ion-icon>
       <div class="location-text">
         <span class="loc-label">Your Location</span>
-        <span class="loc-city" *ngIf="!loadingLocation">{{ cityName }}</span>
+        <span class="loc-city" *ngIf="!loadingLocation">{{ cityName === 'Set location' ? 'Near me' : cityName }}</span>
         <ion-spinner *ngIf="loadingLocation" name="dots" class="loc-spinner"></ion-spinner>
       </div>
     </div>
     <ion-buttons slot="end">
+      <app-theme-toggle />
       <ion-button color="light" *ngIf="!userName" (click)="signIn()">Sign in</ion-button>
       <ng-container *ngIf="userName">
-      <ion-button fill="clear" color="light" (click)="goToOrders()">
+      <app-inbox-link />
+      <ion-button title="My orders" aria-label="My orders" fill="clear" color="light" (click)="goToOrders()">
         <ion-icon name="receipt-outline" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button fill="clear" color="light" (click)="goToProfile()">
+      <ion-button title="My profile" aria-label="My profile" fill="clear" color="light" (click)="goToProfile()">
         <ion-icon name="person-circle-outline" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button fill="clear" color="light" (click)="logout()">
+      <ion-button title="Sign out" aria-label="Sign out" fill="clear" color="light" (click)="logout()">
         <ion-icon name="log-out-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ng-container></ion-buttons>
@@ -30,8 +32,8 @@
 
   <!-- Search Bar -->
   <ion-toolbar color="primary">
-    <ion-searchbar
-      placeholder="Search products, shops, area or PIN"
+    <ion-searchbar [debounce]="160" aria-label="Search shops, products or areas"
+      placeholder="Search shops, items, PIN"
       [(ngModel)]="searchQuery"
       (ionInput)="onSearch()"
       animated="true"
@@ -45,6 +47,19 @@
      CONTENT
 ══════════════════════════════════════════════ -->
 <ion-content>
+  @if(campaigns){
+    <div style="padding:12px 16px">
+      <app-invite-entry />
+      @if(areas.length){
+        <div style="display:flex;align-items:center;overflow:auto;white-space:nowrap;gap:6px;margin-top:8px">
+          <strong>Bengaluru</strong>
+          @for(area of areas; track area){
+            <ion-button size="small" [fill]="searchQuery===area?'solid':'outline'" (click)="browseArea(searchQuery===area?'':area)">{{area}}</ion-button>
+          }
+        </div>
+      }
+    </div>
+  }
 
   <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
@@ -73,7 +88,7 @@
       </select>
       <button (click)="clearLocation()">Clear location</button>
     }
-    <button (click)="resetFilters()">Reset filters</button>
+    <button title="Clear search and all filters" (click)="resetFilters()">Reset filters</button>
   </section>
   @if (comparedShops.length) {
     <section class="compare-panel">
@@ -104,11 +119,11 @@
   <!-- List / Map Toggle -->
   <div class="view-toggle">
     <ion-segment [value]="viewMode" (ionChange)="onViewChange($event)" mode="md">
-      <ion-segment-button value="list">
+      <ion-segment-button layout="icon-start" value="list" title="Show shops as a list">
         <ion-icon name="list-outline"></ion-icon>
         <ion-label>List</ion-label>
       </ion-segment-button>
-      <ion-segment-button value="map">
+      <ion-segment-button layout="icon-start" value="map" title="Show shops on the map">
         <ion-icon name="map-outline"></ion-icon>
         <ion-label>Map</ion-label>
       </ion-segment-button>
@@ -141,12 +156,12 @@
     <!-- Shop Cards -->
     <div class="shops-list" *ngIf="!loadingShops && filteredShops.length > 0">
       <ion-card
-        *ngFor="let shop of filteredShops"
+        *ngFor="let shop of filteredShops; trackBy: shopKey"
         class="shop-card"
         (click)="goToShop(shop)">
 
         <div class="shop-cover">
-          <img *ngIf="shop.imageUrl" [src]="shop.imageUrl" [alt]="shop.name" />
+          <img loading="lazy" decoding="async" *ngIf="shop.imageUrl" [src]="shop.imageUrl" [alt]="shop.name" />
           <div *ngIf="!shop.imageUrl" class="shop-initials">{{ getInitials(shop.name) }}</div>
           <div class="distance-pill" *ngIf="shop.distance !== undefined">
             <ion-icon name="navigate-outline"></ion-icon>
@@ -178,7 +193,7 @@
           }
           <div class="footer-row">
             <button class="save" (click)="toggleSaved($event,shop.id!)">{{saved.includes(shop.id!) ? '♥ Saved' : '♡ Save'}}</button>
-            <button class="save" (click)="compare($event,shop.id!)">{{comparing.includes(shop.id!) ? 'Remove' : 'Compare'}}</button>
+            <button class="save" title="Compare up to three shops" (click)="compare($event,shop.id!)">{{comparing.includes(shop.id!) ? 'Remove' : 'Compare'}}</button>
             <ion-button size="small" class="view-btn">
               View Shop
               <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>

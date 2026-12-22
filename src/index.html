@@ -3,13 +3,23 @@
 
 <head>
   <meta charset="utf-8"/>
+  <script>
+    // Apply before the first paint so a saved dark theme never flashes white.
+    (() => {
+      let mode;
+      try { mode = localStorage.getItem('cottoncart.theme'); } catch {}
+      if (mode !== 'dark' && mode !== 'light') mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = mode;
+      document.documentElement.classList.toggle('ion-palette-dark', mode === 'dark');
+    })();
+  </script>
   <title>CottonCart</title>
   <meta name="description" content="Order custom cotton mattresses from local shops near you"/>
 
   <base href="/"/>
 
   <meta name="color-scheme" content="light dark"/>
-  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0"/>
   <meta name="format-detection" content="telephone=no"/>
   <meta name="msapplication-tap-highlight" content="no"/>
 

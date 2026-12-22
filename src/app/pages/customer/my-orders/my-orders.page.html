@@ -82,7 +82,10 @@
           </div>
         </div>
 
+        <app-inbox-link [orderId]="order.id" />
         @if (custom(order)) { <app-quote-panel [order]="order" [seller]="false" /> }
+        @else { <app-order-help [orderId]="order.id!" /> }
+        @if (order.status === 'delivered') { <app-review-panel [order]="order" [seller]="false" /> }
 
         <!-- ── Expanded Details ────────────────── -->
         <div class="expanded-details" *ngIf="expandedId === order.id">

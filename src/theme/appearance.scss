@@ -1,0 +1,87 @@
+// Shared interaction and elevation tokens for Ionic and native controls.
+:root {
+  color-scheme:light;
+  --cc-shadow:0 2px 5px rgba(18,55,41,.035),0 9px 26px rgba(18,55,41,.07);
+  --cc-lift:0 4px 8px rgba(18,55,41,.05),0 14px 32px rgba(18,55,41,.12);
+  --cc-focus:#08754d;
+  --ion-background-color:#f6f8f6;
+  --ion-card-background:#fff;
+  --ion-text-color:#183028;
+  --ion-color-medium:#606e68;
+}
+html.ion-palette-dark {
+  color-scheme:dark;
+  --cc-ink:#eef6f2;
+  --cc-muted:#b9c9c2;
+  --cc-accent:#90dfb5;
+  --cc-warn:#ffb097;
+  --cc-surface:#1b2924;
+  --cc-layer:#13201b;
+  --cc-tint:#284438;
+  --cc-line:#39544a;
+  --cc-focus:#98edc5;
+  --cc-shadow:0 2px 6px #0002,0 10px 26px #0003;
+  --cc-lift:0 4px 10px #0003,0 16px 36px #0005;
+  --ion-background-color:#101a16;
+  --ion-background-color-rgb:16,26,22;
+  --ion-text-color:#eef6f2;
+  --ion-text-color-rgb:238,246,242;
+  --ion-card-background:var(--cc-surface);
+  --ion-item-background:var(--cc-surface);
+  --ion-toolbar-background:var(--cc-layer);
+  --ion-border-color:var(--cc-line);
+  --ion-color-primary:#217451;
+  --ion-color-primary-rgb:33,116,81;
+  --ion-color-primary-contrast:#fff;
+  --ion-color-primary-shade:#195f43;
+  --ion-color-primary-tint:#358363;
+  --ion-color-light:#243830;
+  --ion-color-medium:#b4c7bd;
+  --ion-color-medium-shade:#c9d9d1;
+  --ion-color-dark:#ebf7ef;
+  ion-toolbar :is(ion-button,ion-back-button).ion-color-light { --ion-color-base:white !important; }
+  ion-toolbar app-theme-toggle {color:white}
+  ion-card {--background:var(--cc-surface);color:var(--cc-ink)}
+  ion-button.button-outline:not(.ion-color),ion-button.button-clear:not(.ion-color){--color:var(--cc-accent);--border-color:var(--cc-accent)}
+  ion-button.button-outline:not(.ion-color){--color-activated:var(--cc-ink)}
+  ion-button.button-clear:not(.ion-color){--background-hover:var(--cc-accent)}
+  .filters input,.filters select {color:var(--cc-ink)}
+
+  ion-button:not(.button-solid).ion-color-primary,ion-icon.ion-color-primary {--ion-color-base:var(--cc-accent) !important}
+  a:not(.leaflet-control-zoom-in,.leaflet-control-zoom-out) {color:var(--cc-accent)}
+  ion-content {--color:var(--cc-ink)}
+  input,textarea,select {color-scheme:dark}
+  .leaflet-popup-content {color:#26332e}
+}
+.role-theme {position:absolute;top:calc(var(--ion-safe-area-top,0px) + 10px);right:14px;z-index:2}
+ion-toolbar app-theme-toggle {color:white}
+ion-card,.auth-card,.shop-card,.order-card,.item-card,.hero-info-card,.stat-card,
+app-performance section,app-quote-panel section,app-review-panel section,app-marketing section,
+app-shop-reviews section,ion-content main :is(article,.stats>*,.card) {
+  box-shadow:var(--cc-shadow) !important;
+}
+ion-button {--border-radius:12px;--box-shadow:none}
+ion-button.button-solid:not(.in-toolbar){--box-shadow:0 3px 10px #123f281c}
+:where(button,summary,select,[role=button]){cursor:pointer}
+:where(button,ion-button,a,ion-chip,ion-card,.shop-card,.role-card,summary,.card){
+  transition:transform 165ms ease-out,box-shadow 185ms ease-out,background-color 160ms ease,color 160ms ease;
+}
+:where(button,summary,a,input,select,textarea,[tabindex]):focus-visible,
+ion-button.ion-focused,ion-back-button.ion-focused{
+  outline:3px solid var(--cc-focus);outline-offset:3px;
+}
+ion-toolbar {--cc-focus:white}
+@media (hover:hover) and (pointer:fine) {
+  :is(.shop-card,.role-card,.order-card,.item-card,a.card):hover{
+    transform:translateY(-2px);box-shadow:var(--cc-lift) !important;
+  }
+  :where(button:enabled,ion-button:not([disabled]),ion-chip,summary):hover {transform:translateY(-1px)}
+}
+:where(button:enabled,ion-button:not([disabled]),ion-chip,.shop-card,.role-card,a.card):active{
+  transform:scale(.98);transition-duration:75ms;
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation-duration:.01ms !important;animation-iteration-count:1 !important;transition:none !important;scroll-behavior:auto !important}
+  :is(button,ion-button,ion-chip,summary,.shop-card,.role-card,.order-card,.item-card,a.card,app-theme-toggle ion-icon):is(:hover,:active) {transform:none !important}
+}
+

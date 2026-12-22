@@ -61,8 +61,8 @@ export class ShopProfilePage {
   async save() {
     try {
       await this.shops.revise(this.uid,this.form);
-      this.active = this.service.online;
-      this.message = this.active ? 'Published to the test shop.' : 'Saved for review. The listing is hidden until approved.';
+      this.active = false;
+      this.message = 'Saved for review. The listing is hidden until approved.';
     } catch { this.message = 'Unable to save. Check your connection.'; }
   }
 }
