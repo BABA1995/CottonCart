@@ -1,9 +1,10 @@
+import { PilotNav, LoadingCards, RetryCard } from '../../../pilot-ui';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import {
   IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-  IonButton, IonIcon, IonSpinner,
-  IonChip, IonLabel, IonFab, IonFabButton,
+  IonButton, IonIcon, 
+  IonChip, IonLabel,
   IonRefresher, IonRefresherContent,
   AlertController, ToastController, NavController
 } from '@ionic/angular/standalone';
@@ -25,15 +26,16 @@ import { ShopItem, ITEM_CATEGORIES, CATEGORY_MAP } from '../../../models/shop-it
   templateUrl: './catalog.page.html',
   styleUrls: ['./catalog.page.scss'],
   standalone: true,
-  imports: [
+  imports: [PilotNav, LoadingCards, RetryCard, 
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-    IonButton, IonIcon, IonSpinner,
-    IonChip, IonLabel, IonFab, IonFabButton,
+    IonButton, IonIcon, 
+    IonChip, IonLabel,
     IonRefresher, IonRefresherContent,
     NgIf, NgFor, DecimalPipe
   ],
 })
 export class CatalogPage implements OnInit, OnDestroy {
+  loadFailed=false;
 
   allItems:      ShopItem[] = [];
   filteredItems: ShopItem[] = [];
@@ -81,6 +83,7 @@ export class CatalogPage implements OnInit, OnDestroy {
   }
 
   loadItems() {
+    this.loadFailed=false;
     this.loading = true;
     this.itemsSub?.unsubscribe();
     this.itemsSub = this.itemService.getShopItems(this.shopId).subscribe({
@@ -93,7 +96,7 @@ export class CatalogPage implements OnInit, OnDestroy {
         this.applyFilter();
         this.loading = false;
       },
-      error: () => { this.loading = false; }
+      error: () => { this.loadFailed=true; this.loading = false; }
     });
   }
 
@@ -165,7 +168,7 @@ export class CatalogPage implements OnInit, OnDestroy {
   }
 
   async showToast(message: string, color = 'danger') {
-    const t = await this.toastCtrl.create({ message, duration: 2500, position: 'bottom', color });
+    const t = await this.toastCtrl.create({ message, duration: 2500, position: 'top', color });
     t.present();
   }
 

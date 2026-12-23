@@ -17,12 +17,10 @@
 <ion-content>
 
   <!-- Loading -->
-  <div class="center-state" *ngIf="loading">
-    <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Loading shop…</p>
-  </div>
+  @if (loading) { <bb-loading label="shop details" /> }
+  @else if(loadFailed){ <bb-retry label="shop details" (retry)="reloadShop()" /> }
 
-  <ng-container *ngIf="!loading && shop">
+  <ng-container *ngIf="!loadFailed && !loading && shop">
 
     <!-- ── Hero ────────────────────────────────────────────────── -->
     <div class="shop-hero">
@@ -49,7 +47,7 @@
     </div>
 
     <!-- ── Info Section ──────────────────────────────────────────── -->
-    <app-marketing [shop]="shop" />
+    @if (features.customerReferrals) { <app-marketing [shop]="shop" /> }
     <div class="info-section">
 
       <div class="info-row">
@@ -93,7 +91,7 @@
 
     <!-- ── Custom Mattress Order CTA ─────────────────────────────── -->
     <div class="order-cta-section">
-      <div class="order-cta-card" (click)="placeCustomOrder()">
+      <div class="order-cta-card" role="button" tabindex="0" (keydown.enter)="placeCustomOrder()" (keydown.space)="$event.preventDefault();placeCustomOrder()" (click)="placeCustomOrder()">
         <div class="order-cta-icon">
           <ion-icon name="bed-outline"></ion-icon>
         </div>
@@ -105,24 +103,22 @@
       </div>
     </div>
 
-    <!-- ── Shop Items ────────────────────────────────────────────── -->
+    <!-- ── Products ────────────────────────────────────────────── -->
     <div class="items-section">
       <div class="section-header">
         <h2>Shop Items</h2>
         <p>Ready-made & available items from this shop</p>
       </div>
 
-      <div class="center-state-sm" *ngIf="itemsLoading">
-        <ion-spinner name="crescent" color="primary"></ion-spinner>
-      </div>
+      @if(itemsLoading){<bb-loading label="products" />} @else if(productsFailed){<bb-retry label="products" (retry)="reloadShop()" />}
 
-      <div class="no-items" *ngIf="!itemsLoading && shopItems.length === 0">
+      <div class="no-items" *ngIf="!productsFailed && !itemsLoading && shopItems.length === 0">
         <ion-icon name="cube-outline"></ion-icon>
-        <p>No items listed yet</p>
+        <p>No products listed yet. You can still request a custom mattress quote.</p>
       </div>
 
-      <div class="items-grid" *ngIf="!itemsLoading && shopItems.length > 0">
-        <div class="item-card" *ngFor="let item of shopItems" (click)="goToItemDetail(item)">
+      <div class="items-grid" *ngIf="!productsFailed && !itemsLoading && shopItems.length > 0">
+        <div class="item-card" role="button" tabindex="0" (keydown.enter)="goToItemDetail(item)" (keydown.space)="$event.preventDefault();goToItemDetail(item)" *ngFor="let item of shopItems" (click)="goToItemDetail(item)">
 
           <div class="item-thumb">
             <img loading="lazy" decoding="async" *ngIf="item.images?.length" [src]="item.images[0]" [alt]="item.name" />
@@ -154,7 +150,7 @@
   </ng-container>
 
   <!-- Not found -->
-  <div class="center-state" *ngIf="!loading && !shop">
+  <div class="center-state" *ngIf="!loadFailed && !loading && !shop">
     <ion-icon name="storefront-outline" class="empty-icon"></ion-icon>
     <h3>Shop not found</h3>
     <ion-button fill="outline" (click)="goBack()">Go Back</ion-button>

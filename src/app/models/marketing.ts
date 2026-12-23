@@ -22,8 +22,8 @@ export function shopLink(origin:string,id:string,source:string){
   return url.href;
 }
 export function draft(name:string,area:string,link:string,kannada:boolean,code:string) {
-  const line=kannada ? 'ಕಾಟನ್‌ಕಾರ್ಟ್‌ನಲ್ಲಿ '+name+' ('+area+') ಅಂಗಡಿಯ ಹಾಸಿಗೆಗಳನ್ನು ನೋಡಿ. ನಿಮ್ಮ ಅಳತೆಗೆ ತಕ್ಕ ಹಾಸಿಗೆಗೆ ದರ ಕೇಳಿ.'
-    : 'Explore mattresses from '+name+' in '+area+' on CottonCart. Request a quote for your custom size.';
+  const line=kannada ? 'ಬಾಬಾ ಬೆಡ್ಡಿಂಗ್‌ನಲ್ಲಿ '+name+' ('+area+') ಅಂಗಡಿಯ ಹಾಸಿಗೆಗಳನ್ನು ನೋಡಿ. ನಿಮ್ಮ ಅಳತೆಗೆ ತಕ್ಕ ಹಾಸಿಗೆಗೆ ದರ ಕೇಳಿ.'
+    : 'Explore mattresses from '+name+' in '+area+' on BabaBedding. Request a quote for your custom size.';
   return [line,code ? (kannada?'ರೆಫರಲ್ ಕೋಡ್ · ':'Referral code · ')+code : '',link].filter(Boolean).join('\n');
 }
 export function bengaluruAreas(shops:{city:string;locality?:string;pincode:string}[]) {

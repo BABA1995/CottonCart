@@ -13,23 +13,21 @@
   </ion-refresher>
 
   <!-- Loading -->
-  <div class="center-state" *ngIf="loading">
-    <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Loading your orders…</p>
-  </div>
+  @if (loading) { <bb-loading label="your orders" /> }
+  @else if(loadFailed){ <bb-retry label="your orders" (retry)="loadOrders(lastUid)" /> }
 
   <!-- Empty -->
-  <div class="center-state" *ngIf="!loading && orders.length === 0">
+  <div class="center-state" *ngIf="!loadFailed && !loading && orders.length === 0">
     <ion-icon name="receipt-outline" class="empty-icon"></ion-icon>
     <h3>No orders yet</h3>
-    <p>Your mattress orders will appear here</p>
+    <p>Request a custom quote or order from a shop to track it here.</p>
     <ion-button (click)="goToHome()" class="ion-margin-top">
       Browse Shops
     </ion-button>
   </div>
 
   <!-- Orders List -->
-  <div class="orders-list" *ngIf="!loading && orders.length > 0">
+  <div class="orders-list" *ngIf="!loadFailed && !loading && orders.length > 0">
 
     <ion-card
       *ngFor="let order of orders; trackBy: byId"
@@ -145,3 +143,4 @@
 
   <div style="height: 60px;"></div>
 </ion-content>
+<bb-nav active="Orders" />

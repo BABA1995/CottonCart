@@ -15,15 +15,9 @@
     </div>
     <ion-buttons slot="end">
       <app-theme-toggle />
-      <ion-button color="light" *ngIf="!userName" (click)="signIn()">Sign in</ion-button>
+      <ion-button class="login-link" color="light" *ngIf="!userName" (click)="signIn()">Sign in</ion-button>
       <ng-container *ngIf="userName">
       <app-inbox-link />
-      <ion-button title="My orders" aria-label="My orders" fill="clear" color="light" (click)="goToOrders()">
-        <ion-icon name="receipt-outline" slot="icon-only"></ion-icon>
-      </ion-button>
-      <ion-button title="My profile" aria-label="My profile" fill="clear" color="light" (click)="goToProfile()">
-        <ion-icon name="person-circle-outline" slot="icon-only"></ion-icon>
-      </ion-button>
       <ion-button title="Sign out" aria-label="Sign out" fill="clear" color="light" (click)="logout()">
         <ion-icon name="log-out-outline" slot="icon-only"></ion-icon>
       </ion-button>
@@ -33,7 +27,7 @@
   <!-- Search Bar -->
   <ion-toolbar color="primary">
     <ion-searchbar [debounce]="160" aria-label="Search shops, products or areas"
-      placeholder="Search shops, items, PIN"
+      placeholder="Search by area, shop or product"
       [(ngModel)]="searchQuery"
       (ionInput)="onSearch()"
       animated="true"
@@ -47,14 +41,14 @@
      CONTENT
 ══════════════════════════════════════════════ -->
 <ion-content>
-  @if(campaigns){
+  @if(campaigns && (features.customerReferrals || areas.length)){
     <div style="padding:12px 16px">
-      <app-invite-entry />
+      @if (features.customerReferrals) { <app-invite-entry /> }
       @if(areas.length){
-        <div style="display:flex;align-items:center;overflow:auto;white-space:nowrap;gap:6px;margin-top:8px">
+        <div class="areas">
           <strong>Bengaluru</strong>
           @for(area of areas; track area){
-            <ion-button size="small" [fill]="searchQuery===area?'solid':'outline'" (click)="browseArea(searchQuery===area?'':area)">{{area}}</ion-button>
+            <ion-button size="small" [attr.aria-pressed]="searchQuery===area" [fill]="searchQuery===area?'solid':'outline'" (click)="browseArea(searchQuery===area?'':area)">{{area}}</ion-button>
           }
         </div>
       }
@@ -65,21 +59,24 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  <!-- Greeting -->
-  <div class="greeting-section">
-    <h2>Hello, {{ userName || 'Guest' }} 👋</h2>
-    <button *ngIf="userName" class="enquiries" (click)="goToEnquiries()">My enquiries {{followUps ? '· ' + followUps + ' follow-ups due' : ''}} →</button>
-    <p *ngIf="!userName">Browse freely. Sign in to contact a shop.</p>
-  </div>
-
-  <section class="filters">
+  @if(shelf==='saved'||shelf==='products'){
+    <nav class="collections" aria-label="Saved items">
+      <button [attr.aria-pressed]="shelf==='saved'" (click)="shelf='saved';applyFilter()">Shops ({{saved.length}})</button>
+      <button [attr.aria-pressed]="shelf==='products'" (click)="shelf='products';applyFilter()">Products ({{savedProducts.length}})</button>
+    </nav>
+  }
+  <div class="tools">
+  @if(userName){<button class="enquiries" (click)="goToEnquiries()">Enquiries {{followUps ? '· '+followUps+' due' : ''}}</button>}
+  <details class="shop-filters">
+    <summary>Filters {{ hasFilters ? '· Active' : '' }}</summary>
+    <section class="filters">
     <select aria-label="Product category" [(ngModel)]="type" (ngModelChange)="applyFilter()">
       <option value="">All products</option>
       @for (t of productTypes; track t.key) {<option [value]="t.key">{{t.label}}</option>}
     </select>
-    <input type="number" aria-label="Maximum price" placeholder="Max ₹" min="0" [(ngModel)]="budget" (ngModelChange)="applyFilter()">
+    <input type="number" aria-label="Maximum price" placeholder="Max price ₹" min="0" [(ngModel)]="budget" (ngModelChange)="applyFilter()">
     <select aria-label="Shop collection" [(ngModel)]="shelf" (ngModelChange)="applyFilter()">
-      <option value="">All shops</option><option value="saved">Saved shops</option><option value="products">Saved products</option><option value="recent">Recently viewed</option>
+      <option value="">All shops</option><option value="saved">Saved shops</option><option value="products">Saved products</option>@if (features.viewingHistory) { <option value="recent">Recently viewed</option> }
     </select>
     <label><input type="checkbox" [(ngModel)]="stock" (change)="applyFilter()"> In stock</label>
     @if (userLat !== null) {
@@ -89,8 +86,20 @@
       <button (click)="clearLocation()">Clear location</button>
     }
     <button title="Clear search and all filters" (click)="resetFilters()">Reset filters</button>
-  </section>
-  @if (comparedShops.length) {
+    </section>
+  <!-- Category Chips -->
+  <div class="categories-scroll">
+    <ion-chip
+      *ngFor="let cat of categories"
+      [class.chip-active]="selectedCategory === cat.key"
+      (click)="selectCategory(cat.key)">
+      <ion-label>{{ cat.label }}</ion-label>
+    </ion-chip>
+  </div>
+
+  </details>
+  </div>
+  @if (features.compareShops && comparedShops.length) {
     <section class="compare-panel">
       <button class="save" (click)="comparing=[]">Clear comparison ×</button>
       <div class="comparison">
@@ -106,17 +115,8 @@
       </div>
     </section>
   }
-  <!-- Category Chips -->
-  <div class="categories-scroll">
-    <ion-chip
-      *ngFor="let cat of categories"
-      [class.chip-active]="selectedCategory === cat.key"
-      (click)="selectCategory(cat.key)">
-      <ion-label>{{ cat.label }}</ion-label>
-    </ion-chip>
-  </div>
-
   <!-- List / Map Toggle -->
+  @if (features.shopMap) {
   <div class="view-toggle">
     <ion-segment [value]="viewMode" (ionChange)="onViewChange($event)" mode="md">
       <ion-segment-button layout="icon-start" value="list" title="Show shops as a list">
@@ -129,38 +129,45 @@
       </ion-segment-button>
     </ion-segment>
   </div>
+  }
 
   <!-- ═══ LIST VIEW ═══════════════════════════════ -->
-  <ng-container *ngIf="viewMode === 'list'">
+  <ng-container *ngIf="!features.shopMap || viewMode === 'list'">
 
     <!-- Section header -->
     <div class="section-header">
-      <h3>{{ userLat === null ? 'Explore shops' : 'Nearby shops' }}</h3>
-      <span class="count-badge" *ngIf="!loadingShops">{{ filteredShops.length }} found</span>
+      <h3>{{ shelf==='saved' ? 'Saved shops' : shelf==='products' ? 'Saved products' : userLat === null ? 'Explore shops' : 'Nearby shops' }}</h3>
+      <span class="count-badge" *ngIf="!loadingShops && !loadFailed">{{ filteredShops.length }} found</span>
     </div>
 
     <!-- Loading -->
-    <div class="center-state" *ngIf="loadingShops">
-      <ion-spinner name="crescent" color="primary"></ion-spinner>
-      <p>Finding shops near you…</p>
-    </div>
+    @if (loadingShops) { <bb-loading label="shops" /> }
+  @else if(loadFailed){ <bb-retry label="shops" (retry)="loadShops()" /> }
 
     <!-- Empty -->
-    <div class="center-state" *ngIf="!loadingShops && filteredShops.length === 0">
+    <div class="center-state" *ngIf="!loadFailed && !loadingShops && filteredShops.length === 0">
       <ion-icon name="storefront-outline" class="empty-icon"></ion-icon>
-      <h3>No shops found</h3>
-      <p *ngIf="searchQuery">Try a different search term</p>
-      <p *ngIf="!searchQuery">No mattress shops registered near you yet</p>
+      <h3>{{ shelf==='saved' && !saved.length ? 'Save your favourite shops' : shelf==='products' && !savedProducts.length ? 'Save products for later' : 'No shops found' }}</h3>
+      @if ((shelf==='saved' && !saved.length)||(shelf==='products' && !savedProducts.length)) {
+        <p>Tap Save on a shop or product to find it here.</p>
+        <ion-button (click)="chooseShelf(false)">Browse shops</ion-button>
+      } @else if (searchQuery || hasFilters) {
+        <p>Try another area or clear your filters.</p>
+        <ion-button fill="outline" (click)="resetFilters()">Clear search and filters</ion-button>
+      } @else if (userLat !== null) {
+        <ion-button fill="outline" (click)="clearLocation()">Show all areas</ion-button>
+      } @else { <p>No shops are listed yet.</p> }
     </div>
 
     <!-- Shop Cards -->
-    <div class="shops-list" *ngIf="!loadingShops && filteredShops.length > 0">
+    <div class="shops-list" *ngIf="!loadFailed && !loadingShops && filteredShops.length > 0">
       <ion-card
         *ngFor="let shop of filteredShops; trackBy: shopKey"
         class="shop-card"
         (click)="goToShop(shop)">
 
         <div class="shop-cover">
+          @if (shop.isActive) {<span class="approved">✓ Approved shop</span>}
           <img loading="lazy" decoding="async" *ngIf="shop.imageUrl" [src]="shop.imageUrl" [alt]="shop.name" />
           <div *ngIf="!shop.imageUrl" class="shop-initials">{{ getInitials(shop.name) }}</div>
           <div class="distance-pill" *ngIf="shop.distance !== undefined">
@@ -185,15 +192,17 @@
           </p>
 
           <div class="tags-row" *ngIf="shop.tags?.length">
-            <span class="tag" *ngFor="let tag of shop.tags">{{ tag }}</span>
+            <span class="tag" *ngFor="let tag of shop.tags?.slice(0,3)">{{ tag }}</span>
           </div>
 
-          @for (item of matches[shop.id!].slice(0,shelf==='products' ? undefined : 3); track item.id) {
-            <button class="product-match" (click)="goToShop(shop,item,$event)">{{item.name || 'Product'}} · ₹{{item.price | number}} {{item.stockCount ? '→' : '· Out of stock'}}</button>
+          @for (item of matches[shop.id!].slice(0,shelf==='products' ? undefined : (type || searchQuery || stock || budget ? 3 : 1)); track item.id) {
+            <button class="product-match" (click)="goToShop(shop,item,$event)">@if(item.images && item.images[0]){<img loading="lazy" decoding="async" [src]="item.images[0]" alt="">}<span>{{item.name || 'Product'}}@if(!item.stockCount){<small>Out of stock</small>}</span><strong>₹{{item.price | number}}</strong></button>
           }
           <div class="footer-row">
-            <button class="save" (click)="toggleSaved($event,shop.id!)">{{saved.includes(shop.id!) ? '♥ Saved' : '♡ Save'}}</button>
-            <button class="save" title="Compare up to three shops" (click)="compare($event,shop.id!)">{{comparing.includes(shop.id!) ? 'Remove' : 'Compare'}}</button>
+            <button class="save" [attr.aria-pressed]="saved.includes(shop.id!)" (click)="toggleSaved($event,shop.id!)">{{saved.includes(shop.id!) ? '♥ Saved' : '♡ Save'}}</button>
+            @if (features.compareShops) {
+              <button class="save" title="Compare up to three shops" (click)="compare($event,shop.id!)">{{comparing.includes(shop.id!) ? 'Remove' : 'Compare'}}</button>
+            }
             <ion-button size="small" class="view-btn">
               View Shop
               <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
@@ -207,7 +216,7 @@
   </ng-container>
 
   <!-- ═══ MAP VIEW ════════════════════════════════ -->
-  <div *ngIf="viewMode === 'map'" class="map-wrapper">
+  <div *ngIf="features.shopMap && viewMode === 'map'" class="map-wrapper">
     <div id="map-container"></div>
     <div class="map-hint" *ngIf="filteredShops.length === 0 && !loadingShops">
       <ion-icon name="storefront-outline"></ion-icon>
@@ -215,6 +224,9 @@
     </div>
   </div>
 
-  <div style="height: 80px;"></div>
+  @if (!userName) {
+    <ion-button expand="block" fill="clear" (click)="shopSignIn()">Shop owner sign-in</ion-button>
+  }
 
 </ion-content>
+<bb-nav [browsing]="true" [signedIn]="!!userName" [active]="shelf==='saved'||shelf==='products'?'Saved':'Home'" (shelfChange)="chooseShelf($event)" />

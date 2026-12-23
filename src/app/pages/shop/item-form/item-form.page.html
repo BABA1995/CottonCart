@@ -3,11 +3,11 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/shop/catalog" color="light"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ isEditMode ? 'Edit Item' : 'Add Item' }}</ion-title>
+    <ion-title>{{ isEditMode ? 'Edit product' : 'Add product' }}</ion-title>
     <ion-buttons slot="end">
       <ion-button fill="clear" color="light" (click)="save()" [disabled]="saving">
         <ion-spinner *ngIf="saving" name="crescent" style="width:18px;height:18px"></ion-spinner>
-        <ion-icon *ngIf="!saving" name="checkmark-outline" slot="icon-only"></ion-icon>
+        <ion-icon *ngIf="!saving" name="checkmark-outline" slot="start"></ion-icon> Save
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -55,7 +55,7 @@
       <div class="section-label">Basic Information</div>
 
       <ion-input
-        label="Item Name *"
+        label="Product name *"
         label-placement="floating"
         fill="outline"
         [(ngModel)]="name"
@@ -138,7 +138,9 @@
         <ion-select-option *ngFor="let f of fabricTypes" [value]="f">{{ f }}</ion-select-option>
       </ion-select>
 
-      <div class="three-col">
+      <details class="fabric-options">
+        <summary>Fabric measurements (optional)</summary>
+        <div class="three-col">
         <ion-input
           label="GSM"
           label-placement="floating"
@@ -168,6 +170,7 @@
         </ion-input>
       </div>
       <p class="hint">GSM = fabric weight per m². Thread count for bed sheets.</p>
+      </details>
 
       <ion-input
         label="Colour / Pattern"
@@ -220,7 +223,7 @@
       </ion-input>
 
       <ion-input
-        label="Stock Available *"
+        label="Quantity in stock *"
         label-placement="floating"
         fill="outline"
         type="number"
@@ -243,7 +246,7 @@
       <ion-spinner *ngIf="saving" name="crescent" color="light"></ion-spinner>
       <ng-container *ngIf="!saving">
         <ion-icon name="checkmark-outline" slot="start"></ion-icon>
-        {{ isEditMode ? 'Update Item' : 'Add to Catalog' }}
+        {{ isEditMode ? 'Update product' : 'Save product' }}
       </ng-container>
     </ion-button>
 

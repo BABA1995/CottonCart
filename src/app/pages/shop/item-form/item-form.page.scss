@@ -112,3 +112,5 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 .save-btn {
   --border-radius: 14px; height: 52px; font-size: 16px; font-weight: 700; margin-top: 4px;
 }
+
+.fabric-options summary { padding:14px 0; cursor:pointer; color:var(--cc-accent); font-weight:600; }

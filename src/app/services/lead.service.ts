@@ -90,7 +90,7 @@ export class LeadService {
       location.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(target);
     }
     if (channel === 'whatsapp') {
-      const message = 'Hello ' + shop.name + ', I found you on CottonCart. I am interested in ' +
+      const message = 'Hello ' + shop.name + ', I found you on BabaBedding. I am interested in ' +
         (item ? item.name : 'your products') + '. Enquiry ' + ref;
       location.href = 'https://wa.me/91' + phone + '?text=' + encodeURIComponent(message);
     }

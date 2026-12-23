@@ -1,3 +1,5 @@
+import { phases,quoteStage } from './models/quote-progress';
+import { ToastController } from '@ionic/angular/standalone';
 import { OrderHelp } from './order-help';
 import { Component, Input, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +14,20 @@ import { OrderService } from './services/order.service';
 export class QuotePanel {
   @Input({required:true}) order!: OrderModel;
   @Input() seller = false;
+  readonly phases=phases;
+  get stage(){return quoteStage(this.order.status);}
+  private toast=inject(ToastController);
+  private async saved(status:OrderStatus){
+    const updates:Partial<Record<OrderStatus,string>>={
+      reported:'Advance reference sent to the shop', balance_reported:'Balance reference sent to the shop',
+      confirmed:'Advance receipt confirmed',paid:'Balance receipt confirmed',
+      quoted:'Quote sent to the customer',accepted:this.seller?'Correction requested':'Quote accepted',
+      ready:'Balance reference correction requested', refund_sent:'Refund reference sent to the customer'
+    };
+    const message=updates[status] ?? 'Order updated · '+ORDER_STATUS_LABELS[status];
+    const toast=await this.toast.create({message,color:'success',duration:2300,position:'top'});
+    await toast.present();
+  }
   private service = inject(OrderService);
   private currency = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
   price = '';
@@ -62,7 +78,7 @@ export class QuotePanel {
     const o=this.order;
     const id=o.id!.slice(-6).toUpperCase();
     const lines=[
-      'CottonCart   |   '+(quote?'Quotation v'+this.version:'Order summary')+'   #'+id,
+      'BabaBedding   |   '+(quote?'Quotation v'+this.version:'Order summary')+'   #'+id,
       'LOCAL TEST   •   Simulated payments only   •   Times in IST','',
       o.shopName+'   /   '+o.customerName,quote?'Quotation for the full quantity':orderLabel(o),
       o.mattressType+' mattress · '+(o.size==='Custom'?[o.customLength,o.customWidth,o.customThickness].join(' × ')+' inches':o.size),
@@ -85,7 +101,7 @@ export class QuotePanel {
     const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));
     const a=document.createElement('a');
     a.href=url;
-    a.download='CottonCart-'+id+(quote?'-quote-v'+this.version:'-order')+'.txt';
+    a.download='BabaBedding-'+id+(quote?'-quote-v'+this.version:'-order')+'.txt';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
@@ -135,6 +151,7 @@ export class QuotePanel {
     this.error = '';
     try {
       await this.service.quoteStep(this.order,status,fields);
+      void this.saved(status);
       this.note='';this.refundCheck=false;this.cancelling=false;this.editingChange=false;
       this.checked=false;
       this.verifiedRef='';

@@ -1,3 +1,4 @@
+import { PilotNav } from '../../../pilot-ui';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent, NavController } from '@ionic/angular/standalone';
@@ -7,7 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import qrcode from 'qrcode-generator';
 
 @Component({
-  selector:'app-shop-profile', standalone:true, imports:[IonContent,FormsModule],
+  selector:'app-shop-profile', standalone:true, imports: [PilotNav, IonContent,FormsModule],
   templateUrl:'./shop-profile.page.html', styleUrls:['../../account.scss']
 })
 export class ShopProfilePage {

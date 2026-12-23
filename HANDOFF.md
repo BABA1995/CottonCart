@@ -1,13 +1,46 @@
-# CottonCart V0.13 handoff
+# BabaBedding V0.14 handoff
 
-The Ionic Angular project is in CottonCart. V0.6 through V0.13 are local only. Keep billing off. Do not deploy or change cottoncart-dev or production, push to GitHub, or build a new APK without a request. The online rules and signed APK are still V0.5. The Git checkout includes uncommitted work from multiple phases.
+V0.14 is local source only. The latest APK is still V0.13.2. No production or cloud changes. Keep billing disabled and generate an APK only on request. Major feature development is paused for integration testing.
+
+## V0.14 checks
+- Customer bottom navigation opens Home, Saved, Orders and Profile. Check guest browsing, sign-in for protected routes and saved shops and products in each account.
+- Owner bottom navigation opens Dashboard, Orders, Products and Shop after setup. Check the empty catalogue, product images, enquiries and shop visibility.
+- Follow a quote through the advance, manufacturing, balance and delivery. Check that an unconfirmed reference stays on the payment stage. Confirm the normal progress tracker disappears for declined, cancelled and refund states.
+- Check light and dark modes, reduced motion, slow loads, connection errors and retries. Verify that the keyboard leaves forms usable and that navigation clears the phone safe area.
+- Targeted checks passed with node --test premium-ui.test.mjs pilot-ui.test.mjs appearance.test.mjs, Angular template compilation and 20 stylesheet compilations. Visual and physical-device verification are pending.
+
+## Previous V0.13.2 release
+
+The Ionic Angular project is in CottonCart. The V0.13 Android build is ready. V0.13 rules were published to cottoncart-dev only. Four demo shops and 48 active products were verified online with all 52 images and prices. Guest access to private shop documents and cross-owner private access were denied. Physical Android testing remains pending. Keep billing disabled. Do not push to GitHub or change other projects without a request.
+
+## Simplified pilot interface
+
+The V0.13.2 APK includes this pass. No public website has been deployed. Pause major feature development. Keep digital warranties for a later phase.
+
+- Start with Browse mattress shops. Verify search, Bengaluru areas, Near me and Filters and the Saved tab. The shop map, recently viewed history, comparison and referrals are hidden. Individual shop directions remain available.
+- Customer sign-in gives access to My orders and Enquiries. Verify a quote and the two simulated payment steps using the instructions below.
+- Shop owner sign-in opens Orders, Products and Edit Shop for existing shops. Customer enquiries remain available. Performance, totals and promotion are hidden. Open Products, then Add product. Fabric measurements expand on demand.
+- Visibility defaults are in src/app/feature-visibility.ts. Run node --test pilot-ui.test.mjs to check this pilot configuration. Test phone-sized layouts and both themes before public release.
+- Use the BabaBedding logo with Local shops. Better sleep. Formal trademark clearance is pending. See BRANDING.md for the icon build instructions.
+
+## Android V0.13 online test
+
+Install BabaBedding-India-0.13.2.apk on Android 7 or later with internet access. This test build shares cottoncart-dev data across phones. It has the same package and signing certificate as the V0.5 online test. No emulator, USB connection or billing is needed. Do not use real payments or personal data.
+
+Use the separate private BabaBedding-test-logins.txt for six fixed codes. Keep the admin login private. Select I'm a Customer and Anu, or I'm a Shop Owner and the relevant owner, then Continue and Verify OTP. For admin, use Test admin sign-in and Request admin code. No SMS is sent.
+
+For a two-phone check, submit a custom request as Anu and reply from the matching shop. Accept the quote, record the simulated 30% advance and confirm receipt as the shop. Start and finish work, record the 70% balance, confirm receipt as the shop, then complete the order and review it as Anu. V0.13.2 temporarily hides shop comparison, customer referrals and owner promotion. See src/app/feature-visibility.ts to restore individual features. Skip those steps in earlier guides.
+
+The rest of this guide describes local development and emulator tests. Never deploy the emulator rules to a cloud project. Keep production unchanged.
+
+
 
 Use the local development server at http://localhost:4200 with demo-cottoncart Auth on 9099 and Firestore on 8080. If stopped, run Start-CottonCart.cmd from the adjacent outputs folder. Emulator data can reset. Use fictional records only. Keep My World Matterres private and untouched. QA Cotton Works 404, QA Buyer and order OWAWJ7 were used for testing.
 
 ## Admin access
 
 1. Open http://localhost:4200/admin and select Request admin code.
-2. Run CottonCart-Admin-Code.cmd in outputs or node local-admin.mjs from the project folder. Enter the six digits on the admin page.
+2. Run BabaBedding-Admin-Code.cmd in outputs or node local-admin.mjs from the project folder. Enter the six digits on the admin page.
 3. Sign out when finished. This local reviewer has a separate in-memory session and an eight-hour emulator grant. Anyone with local emulator access can use the helper. Never deploy this login or use real verification documents or banking information.
 
 ## Features
@@ -34,7 +67,7 @@ Filters cover the last 7, 30 (default) or 90 Indian calendar days including toda
 
 All six targeted tests passed with node --test performance.test.mjs and Angular compilation passed. No browser walkthrough, cloud changes or APK build.
 
-V0.11 is local only. The customer home page uses available Bengaluru and Bangalore listings for area shortcuts and accepts a referral code. Signed-in customers can open Refer a friend on an active shop. Active shop owners can use Promote your shop for tagged campaigns. English and Kannada drafts, copyable links and downloadable QR codes use the current origin. Localhost links work only on the serving device. No WhatsApp messages are sent automatically. No payments or incentive credits.
+V0.11 features are included in the online V0.13 test build. The customer home page uses available Bengaluru and Bangalore listings for area shortcuts and accepts a referral code. Signed-in customers can open Refer a friend on an active shop. Active shop owners can use Promote your shop for tagged campaigns. English and Kannada drafts, copyable links and downloadable QR codes use the current origin. Localhost links work only on the serving device. No WhatsApp messages are sent automatically. No payments or incentive credits.
 
 Each public invites record contains only the shop ID. Private referrers records identify issuers. A campaign or referral can replace an ordinary browsing source before a lead is created. The first marketing source in the tab is kept for that shop. Existing lead sources remain unchanged. Self-referrals and invalid referral codes cannot earn lead attribution. Marketing views are unverified. Shop and admin analytics count delivered referral leads once each.
 
@@ -49,3 +82,9 @@ V0.13 local security and integration audit. Run node integration-local.mjs from 
 Four new shops, two customers, 52 original WebP illustrations and 48 priced items in nine categories are available in the local emulator. Recreate missing demo shops after reset using outputs/Load-CottonCart-Demo.cmd or node seed-pilot.mjs. This skips existing shops. Keep demo-assets and pilot-data.mjs with the project. The single user test workbook in outputs/CottonCart-V0.13-Integration-Guide.pdf lists local numbers and 49 manual cases. It is separate from the automated results. No real messages, payments or billing.
 
 For lower usage, request a focused change, targeted tests, a short summary and an update to this file. Reserve full computer-use walkthroughs for integration milestones.
+
+
+
+
+
+

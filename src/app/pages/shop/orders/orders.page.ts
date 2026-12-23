@@ -1,3 +1,4 @@
+import { PilotNav, LoadingCards, RetryCard } from '../../../pilot-ui';
 import { ReviewPanel } from '../../../review-panel';
 import { OrderHelp } from '../../../order-help';
 import { InboxLink } from '../../../inbox-link';
@@ -28,7 +29,7 @@ import { OrderModel, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } fro
   templateUrl: './orders.page.html',
   styleUrls: ['./orders.page.scss'],
   standalone: true,
-  imports: [ReviewPanel, OrderHelp,InboxLink,
+  imports: [PilotNav, LoadingCards, RetryCard, ReviewPanel, OrderHelp,InboxLink,
     QuotePanel,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonButton, IonIcon, IonSpinner, IonCard, IonCardContent, IonChip, IonLabel,
@@ -37,6 +38,7 @@ import { OrderModel, OrderStatus, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } fro
   ],
 })
 export class OrdersPage implements OnInit, OnDestroy {
+  loadFailed=false;
   readonly labelFor = orderLabel;
 
   allOrders:      OrderModel[] = [];
@@ -90,6 +92,7 @@ export class OrdersPage implements OnInit, OnDestroy {
   }
 
   loadOrders(shopId: string) {
+    this.loadFailed=false;
     this.loading = true;
     this.ordersSub?.unsubscribe();
     this.ordersSub = this.orderService.getShopOrders(shopId).subscribe({
@@ -99,7 +102,7 @@ export class OrdersPage implements OnInit, OnDestroy {
         this.applyFilter();
         this.loading = false;
       },
-      error: () => { this.loading = false; }
+      error: () => { this.loadFailed=true; this.loading = false; }
     });
   }
 
@@ -153,7 +156,7 @@ export class OrdersPage implements OnInit, OnDestroy {
       await this.orderService.updateOrderStatus(order, next);
       this.showToast(`Order marked as "${this.statusLabels[next]}"`, 'success');
     } catch (e) {
-      this.showToast('Update failed. Try again.', 'danger');
+      this.showToast('Could not update this order. Refresh the order and try again.', 'danger');
     } finally {
       this.updatingId = null;
     }
@@ -165,7 +168,7 @@ export class OrdersPage implements OnInit, OnDestroy {
       await this.orderService.updateOrderStatus(order, 'cancelled');
       this.showToast('Order cancelled', 'warning');
     } catch (e) {
-      this.showToast('Update failed.', 'danger');
+      this.showToast('Could not update this order. Refresh the order and try again.', 'danger');
     } finally {
       this.updatingId = null;
     }
@@ -184,7 +187,7 @@ export class OrdersPage implements OnInit, OnDestroy {
   }
 
   async showToast(message: string, color = 'danger') {
-    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'bottom', color });
+    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'top', color });
     t.present();
   }
 }

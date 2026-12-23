@@ -4,7 +4,7 @@ import { Component, NgZone, inject, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent } from '@ionic/angular/standalone';
 import { getApps, initializeApp } from 'firebase/app';
-import { ConfirmationResult, connectAuthEmulator, getAuth, initializeAuth, inMemoryPersistence, signInWithPhoneNumber, signOut } from 'firebase/auth';
+import { RecaptchaVerifier, ConfirmationResult, connectAuthEmulator, getAuth, initializeAuth, inMemoryPersistence, signInWithPhoneNumber, signOut } from 'firebase/auth';
 import { collection, collectionGroup, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, runTransaction, serverTimestamp, Unsubscribe, Timestamp } from 'firebase/firestore';
 import { environment } from '../environments/environment';
 import { ORDER_STATUS_LABELS, OrderStatus } from './models/order.model';
@@ -21,15 +21,17 @@ interface Row {
   paymentRef:string; balanceRef:string; refundRef:string; refundIssue:string; cancelReason:string; customerId:string;
   history:{status:OrderStatus;detail:string;at:Timestamp}[];
 }
-const phone='+910000000707';
+const online=!environment.production && environment.firebase.projectId==='cottoncart-dev';
+const phone=online?'+915550101306':'+910000000707';
 function localServices(){
-  if(environment.firebase.projectId!=='demo-cottoncart' || !['localhost','127.0.0.1','[::1]'].includes(location.hostname))
+  if((!online && environment.firebase.projectId!=='demo-cottoncart') || !['localhost','127.0.0.1','[::1]'].includes(location.hostname))
     throw Error('Local emulator only');
   const previous=getApps().find(a=>a.name==='reviewer');
   const app=previous ?? initializeApp(environment.firebase,'reviewer');
   const auth=previous?getAuth(app):initializeAuth(app,{persistence:inMemoryPersistence});
   const db=getFirestore(app);
-  if(!previous){
+  if(online)auth.settings.appVerificationDisabledForTesting=true;
+  else if(!previous){
     connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
     connectFirestoreEmulator(db,'127.0.0.1',8080);
   }
@@ -42,6 +44,7 @@ type Tab=keyof typeof tabs;
 type Source=Tab|'visits'|'deletionRequests';
 @Component({standalone:true,imports:[ThemeToggle,FormsModule,IonContent,PerformancePanel],templateUrl:'./admin.page.html',styleUrls:['./admin.page.scss']})
 export class AdminPage implements OnDestroy {
+  readonly online=online;
   private api=localServices();
   private zone=inject(NgZone);
   private subs:Unsubscribe[]=[];
@@ -97,10 +100,16 @@ export class AdminPage implements OnDestroy {
   async request(){
     this.error='';this.busy=true;
     try{
-      const verifier={type:'recaptcha',verify:async()=>'emulator-only',_reset(){}};
-      this.challenge=await signInWithPhoneNumber(this.api.auth,phone,verifier);
+      if(online){
+        const verifier=new RecaptchaVerifier(this.api.auth,'admin-test-verify',{size:'invisible'});
+        try{this.challenge=await signInWithPhoneNumber(this.api.auth,phone,verifier);}
+        finally{verifier.clear();}
+      }else{
+        const verifier={type:'recaptcha',verify:async()=>'emulator-only',_reset(){}};
+        this.challenge=await signInWithPhoneNumber(this.api.auth,phone,verifier);
+      }
       this.code='';
-    }catch(e){this.error='Check the local emulators and try again. '+(e instanceof Error ? e.message : '');}
+    }catch(e){this.error='Check the test connection and try again. '+(e instanceof Error ? e.message : '');}
     finally{this.busy=false;}
   }
   async login(){
@@ -109,8 +118,8 @@ export class AdminPage implements OnDestroy {
     try{
       const result=await this.challenge.confirm(this.code);
       if(result.user.phoneNumber!==phone)throw Error();
-      const permit=await getDocFromServer(doc(this.api.db,'adminAccess',phone));
-      const remaining=permit.data()?.['expires']?.toMillis()-Date.now();
+      const permit=online?null:await getDocFromServer(doc(this.api.db,'adminAccess',phone));
+      const remaining=online?3600000:permit!.data()?.['expires']?.toMillis()-Date.now();
       if(!(remaining>0))throw Error();
       this.signed=true;
       this.timer=setTimeout(()=>this.logout(),remaining);
@@ -120,9 +129,9 @@ export class AdminPage implements OnDestroy {
           this.loaded.add(source);
           this.rows[source]=s.docs.map(d=>({...d.data(),id:d.id,path:d.ref.path} as Row))
             .sort((a,b)=>(b.at||b.createdAt)?.toMillis()-(a.at||a.createdAt)?.toMillis());
-        }),()=>this.zone.run(()=>{this.loaded.delete(source);this.error='Could not load '+source+'. Check the emulator or sign in again.';})));
+        }),()=>this.zone.run(()=>{this.loaded.delete(source);this.error='Could not load '+source+'. Check your connection or sign in again.';})));
       }
-    }catch{await signOut(this.api.auth);this.error='Access denied. Request a fresh code and run the local admin helper.';}
+    }catch{await signOut(this.api.auth);this.error='Access denied. Check your test code and try again.';}
     finally{this.busy=false;this.code='';}
   }
   logout(){

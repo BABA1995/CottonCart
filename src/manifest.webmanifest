@@ -1,11 +1,11 @@
 {
-  "name": "CottonCart",
-  "short_name": "CottonCart",
-  "description": "Hyperlocal marketplace for custom cotton mattresses",
+  "name": "BabaBedding",
+  "short_name": "BabaBedding",
+  "description": "Local shops. Better sleep. Find mattresses in Bengaluru.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2e7d32",
+  "background_color": "#fff9e9",
+  "theme_color": "#06452e",
   "orientation": "portrait",
   "icons": [
     {

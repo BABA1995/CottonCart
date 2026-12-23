@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar color="primary">
     <ion-title>
-      <span *ngIf="myShop">{{ myShop.name }}</span>
+      <span *ngIf="myShop">Dashboard</span>
       <span *ngIf="!myShop && !loadingShop">Shop Dashboard</span>
     </ion-title>
     <ion-buttons slot="end">
@@ -17,13 +17,11 @@
 <ion-content>
 
   <!-- Loading -->
-  <div class="center-state" *ngIf="loadingShop">
-    <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Loading your shop…</p>
-  </div>
+  @if (loadingShop) { <bb-loading label="your shop" /> }
+  @else if(loadFailed){ <bb-retry label="your shop" (retry)="loadShop(currentUid)" /> }
 
   <!-- ══ SHOP NOT SET UP ══════════════════════════════════════════ -->
-  <div class="setup-wrapper" *ngIf="!loadingShop && !myShop">
+  <div class="setup-wrapper" *ngIf="!loadFailed && !loadingShop && !myShop">
 
     <div class="setup-hero">
       <ion-icon name="storefront-outline"></ion-icon>
@@ -153,18 +151,18 @@
   </div>
 
   <!-- ══ DASHBOARD ════════════════════════════════════════════════ -->
-  <div class="dashboard-wrapper" *ngIf="!loadingShop && myShop">
+  <div class="dashboard-wrapper" *ngIf="!loadFailed && !loadingShop && myShop">
 
     <!-- Greeting -->
     <div class="greeting">
-      <h2>Welcome, {{ ownerName }} 👋</h2>
-      <p>{{ myShop.city }} · {{ myShop.phone }}<br>{{ myShop.isActive ? 'Published' : ('Private · ' + (myShop.reviewState || 'Awaiting approval')) }}</p>
+      <h2>{{ myShop.name }}</h2>
+      <p>{{ myShop.locality || myShop.city }} · {{ myShop.phone }}</p><p class="publish-state">{{ myShop.isActive ? 'Visible to customers' : ('Private · ' + (myShop.reviewState || 'Awaiting approval')) }}</p>
       @if(myShop.reason){<p>{{myShop.reason}}</p>}
     </div>
 
-    <app-marketing [shop]="myShop" [owner]="true" />
-    @if(ordersError){<p role="alert">Could not load orders. Reopen your dashboard to retry.</p>}
-    @if(ordersLoaded){
+    @if (features.shopPromotion) { <app-marketing [shop]="myShop" [owner]="true" /> }
+    @if(ordersError){<bb-retry label="recent orders" (retry)="loadRecentOrders(currentUid)" />} @else if(!ordersLoaded){<bb-loading label="recent orders" />}
+    @if(features.shopPerformance && ordersLoaded){
     <!-- Stats Row -->
     <div class="stats-row">
       <div class="stat-card">
@@ -184,7 +182,7 @@
       </div>
     </div>
 
-    <!-- Quick Actions -->
+    <!-- Manage shop -->
     @if(localAnalytics && analytics){
       <ion-button expand="block" fill="outline" [attr.aria-expanded]="performanceOpen"
         (click)="performanceOpen=!performanceOpen">{{performanceOpen ? 'Hide performance' : 'Shop performance'}}</ion-button>
@@ -200,16 +198,15 @@
     }
     }
     <div class="actions-section">
-      <div class="section-title">Quick Actions</div>
-      <ion-button expand="block" (click)="goToLeads()">Customer leads &amp; follow-ups</ion-button>
+      <div class="section-title">Manage your shop</div>
         <div class="action-grid">
         <button class="action-btn" (click)="goToOrders()">
           <ion-icon name="list-outline"></ion-icon>
-          <span>All Orders</span>
+          <span>Orders</span>
         </button>
         <button class="action-btn" (click)="goToCatalog()">
           <ion-icon name="cube-outline"></ion-icon>
-          <span>My Catalog</span>
+          <span>Products</span>
         </button>
         <button class="action-btn" (click)="goToProfile()">
           <ion-icon name="storefront-outline"></ion-icon>
@@ -218,16 +215,18 @@
       </div>
     </div>
 
+    <ion-button expand="block" fill="outline" (click)="goToLeads()">Customer enquiries</ion-button>
+
     <!-- Recent Orders -->
-    <div class="recent-section">
+    <div class="recent-section" *ngIf="ordersLoaded && !ordersError">
       <div class="section-title">Recent Orders</div>
 
       <div class="center-state" *ngIf="recentOrders.length === 0">
         <ion-icon name="cube-outline" class="empty-icon"></ion-icon>
-        <p>No orders yet — share your shop to get started!</p>
+        <p>No orders yet. Check that your products are visible and in stock.</p>
       </div>
 
-      <ion-card *ngFor="let order of recentOrders" class="order-card" (click)="goToOrders()">
+      <ion-card *ngFor="let order of recentOrders" class="order-card" [button]="true" (click)="goToOrders()">
         <ion-card-content>
           <div class="order-row">
             <div class="order-left">
@@ -250,3 +249,4 @@
 
   <div style="height: 60px;"></div>
 </ion-content>
+@if(myShop && !loadingShop && !loadFailed){<bb-nav [owner]="true" active="Dashboard" />}

@@ -114,3 +114,13 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
     }
   }
 }
+
+
+.items-list .item-card .item-photo{width:clamp(94px,30%,170px);background:var(--cc-tint)}
+.items-list .item-card .item-info{min-width:0;overflow-wrap:anywhere}
+.items-list .item-card .item-name{color:var(--cc-ink);font-size:16px;line-height:1.4}
+.items-list .price-row{flex-wrap:wrap}
+.items-list .price-row .price{font-size:19px;color:var(--cc-accent)}
+.items-list .act-btn{min-height:42px}
+@media(max-width:420px){.items-list .item-card{flex-direction:column;gap:0}.items-list .item-card .item-photo{width:100%;height:168px}.items-list .item-card .item-info{padding:14px}}
+

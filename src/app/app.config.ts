@@ -17,7 +17,7 @@ export const appConfig: ApplicationConfig = {
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
 
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideIonicAngular({ mode: 'md' }),
+    provideIonicAngular({ mode: 'md', animated: !window.matchMedia('(prefers-reduced-motion: reduce)').matches }),
     provideHttpClient(),
 
     // Firebase

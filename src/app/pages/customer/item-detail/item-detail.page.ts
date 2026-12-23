@@ -1,3 +1,4 @@
+import { LoadingCards, RetryCard } from '../../../pilot-ui';
 import { Auth } from '@angular/fire/auth';
 import { LeadService } from '../../../services/lead.service';
 import { Component, OnInit } from '@angular/core';
@@ -5,7 +6,7 @@ import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import {
   IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton,
-  IonIcon, IonSpinner,
+  IonIcon, 
   NavController, ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -25,9 +26,9 @@ import { ShopModel } from '../../../models/shop.model';
   templateUrl: './item-detail.page.html',
   styleUrls: ['./item-detail.page.scss'],
   standalone: true,
-  imports: [
+  imports: [LoadingCards, RetryCard,
     IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton,
-    IonIcon, IonSpinner,
+    IonIcon, 
     NgIf, NgFor, DecimalPipe
   ],
 })
@@ -49,11 +50,17 @@ export class ItemDetailPage implements OnInit {
   revealed = false;
   saved = false;
   private saveKey = '';
-  toggleSaved() {
+  async toggleSaved() {
     const ids:string[] = JSON.parse(localStorage.getItem(this.saveKey) || '[]');
     const id = this.shopId + '/' + this.itemId;
     this.saved = !ids.includes(id);
-    localStorage.setItem(this.saveKey,JSON.stringify(this.saved ? [id,...ids] : ids.filter(i=>i!==id)));
+    try {
+      localStorage.setItem(this.saveKey,JSON.stringify(this.saved ? [id,...ids] : ids.filter(i=>i!==id)));
+    } catch {
+      this.saved=!this.saved;
+      return (await this.toastCtrl.create({message:'Could not update saved products. Check device storage.',color:'danger',duration:3200,position:'top'})).present();
+    }
+    return (await this.toastCtrl.create({message:this.saved?'Product saved':'Removed from saved products',color:'success',duration:2000,position:'top'})).present();
   }
   async copyLink() {
     try {
@@ -86,7 +93,9 @@ export class ItemDetailPage implements OnInit {
     this.load();
   }
 
+  loadFailed=false;
   async load() {
+    this.loadFailed=false;
     this.loading = true;
     try {
       const [item, shop] = await Promise.all([
@@ -96,8 +105,8 @@ export class ItemDetailPage implements OnInit {
       this.item = item;
       if (shop && item) void this.leads.visit(this.shopId,this.itemId);
       this.shop = shop;
-    } catch (e) {
-      console.error(e);
+    } catch {
+      this.loadFailed=true;
     } finally {
       this.loading = false;
     }

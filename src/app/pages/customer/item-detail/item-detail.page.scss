@@ -185,3 +185,10 @@
 .item-actions {display:flex;gap:12px;margin:12px 0}
 .item-actions button {font-weight:600;background:var(--cc-layer, #eef7f2);color:var(--cc-accent, #175940);border-radius:18px;padding:10px 14px}
 .tracking-note {font-size:13px;color:var(--cc-muted, #53625c);line-height:1.5;padding:12px}
+
+.main-photo{height:clamp(230px,75vw,430px);background:var(--cc-tint)}
+.main-photo img{object-fit:contain}
+.item-name{letter-spacing:-.035em;overflow-wrap:anywhere}
+.price-row{flex-wrap:wrap}
+.price-row .price{color:var(--cc-accent);letter-spacing:-.035em}
+.cta-bar{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}

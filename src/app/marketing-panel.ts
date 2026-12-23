@@ -36,7 +36,7 @@ import { ReferralService } from './services/referral.service';
         @if(source && link){
           <label><input type="checkbox" [(ngModel)]="kannada" (ngModelChange)="build()"> ಕನ್ನಡ · Kannada</label>
           <textarea readonly rows="5" aria-label="Share preview" [value]="message"></textarea>
-          <p>{{auth.online ? 'APK test · Use the referral code in CottonCart. Web links and QR codes need a hosted site.' : 'Local test only. Links work on the computer running CottonCart.'}}</p>
+          <p>{{auth.online ? 'APK test · Use the referral code in BabaBedding. Web links and QR codes need a hosted site.' : 'Local test only. Links work on the computer running BabaBedding.'}}</p>
           <button type="button" (click)="copy()">Copy link</button>
           <a [href]="whatsapp" target="_blank" rel="noopener noreferrer">Open WhatsApp draft</a>
           <img [src]="qr" alt="Shop link QR code">

@@ -1,3 +1,5 @@
+import { LoadingCards, RetryCard } from '../../../pilot-ui';
+import { featureVisibility } from '../../../feature-visibility';
 import { MarketingPanel } from '../../../marketing-panel';
 import { ShopReviews } from '../../../review-panel';
 import { LeadService } from '../../../services/lead.service';
@@ -6,7 +8,7 @@ import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import {
   IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton,
-  IonButton, IonIcon, IonSpinner, IonChip, IonLabel,
+  IonButton, IonIcon,  IonChip, IonLabel,
   NavController, ToastController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -26,13 +28,15 @@ import { ShopItem, CATEGORY_MAP } from '../../../models/shop-item.model';
   templateUrl: './shop-detail.page.html',
   styleUrls: ['./shop-detail.page.scss'],
   standalone: true,
-  imports: [MarketingPanel,ShopReviews,
+  imports: [LoadingCards, RetryCard, MarketingPanel,ShopReviews,
     IonContent, IonHeader, IonToolbar, IonButtons, IonBackButton,
-    IonButton, IonIcon, IonSpinner, IonChip, IonLabel,
+    IonButton, IonIcon,  IonChip, IonLabel,
     NgIf, NgFor, DecimalPipe
   ],
 })
 export class ShopDetailPage implements OnInit, OnDestroy {
+  loadFailed=false;
+  readonly features = featureVisibility;
 
   shop: ShopModel | null = null;
   loading               = true;
@@ -61,7 +65,13 @@ export class ShopDetailPage implements OnInit, OnDestroy {
     });
   }
 
-  ngOnInit() {
+  productsFailed=false;
+  ngOnInit(){ this.reloadShop(); }
+  reloadShop() {
+    this.sub?.unsubscribe();
+    this.itemsSub?.unsubscribe();
+    this.loadFailed=this.productsFailed=false;
+    this.loading=this.itemsLoading=true;
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) { this.navCtrl.back(); return; }
 
@@ -73,7 +83,7 @@ export class ShopDetailPage implements OnInit, OnDestroy {
       },
       error: () => {
         this.loading = false;
-        this.showToast('Could not load shop details.', 'danger');
+        this.loadFailed=true;
       }
     });
 
@@ -82,7 +92,7 @@ export class ShopDetailPage implements OnInit, OnDestroy {
         this.shopItems   = items;
         this.itemsLoading = false;
       },
-      error: () => { this.itemsLoading = false; }
+      error: () => { this.productsFailed=true; this.itemsLoading = false; }
     });
   }
 

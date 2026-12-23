@@ -269,7 +269,7 @@ export class OrderFormPage implements OnInit, OnDestroy {
   }
 
   async showToast(message: string, color = 'danger') {
-    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'bottom', color });
+    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'top', color });
     t.present();
   }
 }

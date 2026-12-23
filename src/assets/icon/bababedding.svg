@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-label="BabaBedding">
+  <g fill="#fff9e9" stroke="#06452e" stroke-width="16" stroke-linejoin="round">
+    <rect x="55" y="145" width="390" height="289" rx="45"/>
+    <path fill="#06452e" d="M55 337Q115 306 240 314Q350 267 445 337V390Q445 434 399 434H101Q55 434 55 390Z"/>
+    <path d="M105 337Q98 311 111 281C91 256 116 231 143 249Q193 232 240 247C264 228 287 251 266 278Q282 310 275 337Q193 318 105 337Z"/>
+    <path d="M20 161L79 84Q94 67 114 67H386Q406 67 421 84L480 161C504 220 420 239 388 184C365 232 318 232 296 184C272 232 228 232 204 184C182 232 135 232 112 184C80 239 -4 220 20 161Z" stroke="none" fill="#ffbe43"/>
+    <path stroke="none" d="M147 70H210L204 184C182 232 135 232 112 184V162Z M290 70H353L388 162V184C365 232 318 232 296 184Z"/>
+    <path fill="none" d="M20 161L79 84Q94 67 114 67H386Q406 67 421 84L480 161C504 220 420 239 388 184C365 232 318 232 296 184C272 232 228 232 204 184C182 232 135 232 112 184C80 239 -4 220 20 161Z"/>
+    <path d="M100 360Q250 428 400 360" fill="none" stroke="#fff9e9" stroke-width="9" stroke-dasharray="21 21" stroke-linecap="round"/>
+  </g>
+</svg>

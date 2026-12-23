@@ -3,10 +3,10 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/shop/dashboard" color="light"></ion-back-button>
     </ion-buttons>
-    <ion-title>My Catalog</ion-title>
+    <ion-title>Products</ion-title>
     <ion-buttons slot="end">
       <ion-button title="Add product" aria-label="Add product" fill="clear" color="light" (click)="goAddItem()">
-        <ion-icon name="add-outline" slot="icon-only"></ion-icon>
+        <ion-icon name="add-outline" slot="start"></ion-icon> Add product
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -30,25 +30,19 @@
   </ion-refresher>
 
   <!-- Loading -->
-  <div class="center-state" *ngIf="loading">
-    <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Loading catalog…</p>
-  </div>
+  @if (loading) { <bb-loading label="products" /> }
+  @else if(loadFailed){ <bb-retry label="products" (retry)="loadItems()" /> }
 
   <!-- Empty -->
-  <div class="center-state" *ngIf="!loading && filteredItems.length === 0">
+  <div class="center-state" *ngIf="!loadFailed && !loading && filteredItems.length === 0">
     <ion-icon name="cube-outline" class="empty-icon"></ion-icon>
     <h3>No items yet</h3>
-    <p *ngIf="activeFilter === 'all'">Tap + to add your first item</p>
+    <p *ngIf="activeFilter === 'all'">Tap Add product to list your first product.</p>
     <p *ngIf="activeFilter !== 'all'">No items in this category yet</p>
-    <ion-button (click)="goAddItem()" *ngIf="activeFilter === 'all'" style="margin-top:8px">
-      <ion-icon name="add-outline" slot="start"></ion-icon>
-      Add Item
-    </ion-button>
   </div>
 
   <!-- Item List -->
-  <div class="items-list" *ngIf="!loading && filteredItems.length > 0">
+  <div class="items-list" *ngIf="!loadFailed && !loading && filteredItems.length > 0">
     <div class="item-card" *ngFor="let item of filteredItems" [class.inactive]="!item.isActive">
 
       <!-- Photo -->
@@ -99,10 +93,4 @@
 
   <div style="height: 80px;"></div>
 </ion-content>
-
-<!-- FAB -->
-<ion-fab vertical="bottom" horizontal="end" slot="fixed">
-  <ion-fab-button color="primary" (click)="goAddItem()">
-    <ion-icon name="add-outline"></ion-icon>
-  </ion-fab-button>
-</ion-fab>
+<bb-nav [owner]="true" active="Products" />

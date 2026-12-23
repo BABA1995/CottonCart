@@ -1,3 +1,4 @@
+import { PilotNav, LoadingCards, RetryCard } from '../../../pilot-ui';
 import { ReviewPanel } from '../../../review-panel';
 import { OrderHelp } from '../../../order-help';
 import { InboxLink } from '../../../inbox-link';
@@ -8,7 +9,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { NgIf, NgFor, DatePipe, TitleCasePipe } from '@angular/common';
 import {
   IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-  IonButton, IonIcon, IonSpinner,
+  IonButton, IonIcon, 
   IonRefresher, IonRefresherContent,
   IonBadge, IonCard, IonCardContent,
   NavController
@@ -31,16 +32,17 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   templateUrl: './my-orders.page.html',
   styleUrls: ['./my-orders.page.scss'],
   standalone: true,
-  imports: [ReviewPanel, OrderHelp,InboxLink,
+  imports: [PilotNav, LoadingCards, RetryCard, ReviewPanel, OrderHelp,InboxLink,
     QuotePanel,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
-    IonButton, IonIcon, IonSpinner,
+    IonButton, IonIcon, 
     IonRefresher, IonRefresherContent,
     IonBadge, IonCard, IonCardContent,
     NgIf, NgFor, DatePipe, TitleCasePipe
   ],
 })
 export class MyOrdersPage implements OnInit, OnDestroy {
+  loadFailed=false;
   readonly labelFor = orderLabel;
 
   orders: OrderModel[] = [];
@@ -79,7 +81,10 @@ export class MyOrdersPage implements OnInit, OnDestroy {
     this.userSub?.unsubscribe();
   }
 
+  lastUid="";
   loadOrders(uid: string) {
+    this.loadFailed=false;
+    this.lastUid=uid;
     this.loading = true;
     this.ordersSub?.unsubscribe();
     this.ordersSub = this.orderService.getCustomerOrders(uid).subscribe({
@@ -87,7 +92,7 @@ export class MyOrdersPage implements OnInit, OnDestroy {
         this.orders  = orders;
         this.loading = false;
       },
-      error: () => { this.loading = false; }
+      error: () => { this.loadFailed=true; this.loading = false; }
     });
   }
 

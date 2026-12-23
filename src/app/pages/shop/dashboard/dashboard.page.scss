@@ -154,7 +154,8 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 .actions-section { margin-bottom: 20px; }
 
 .action-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
+  @media(max-width:340px) { grid-template-columns: 1fr; .action-btn { flex-direction:row; justify-content:center; } }
 
   .action-btn {
     background: var(--cc-surface, white); border: none; border-radius: 14px; padding: 18px 8px;
@@ -162,7 +163,7 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     transition: transform .15s;
     ion-icon { font-size: 28px; color: var(--cc-accent, var(--ion-color-primary)); }
-    span { font-size: 13px; font-weight: 600; color: var(--ion-color-dark); }
+    span { font-size: 14px; font-weight: 600; color: var(--cc-ink); }
     &:active { transform: scale(.97); }
   }
 }
@@ -194,3 +195,17 @@ ion-header ion-toolbar { --background: var(--ion-color-primary); --color: white;
 }
 
 .view-all-btn { --border-radius: 12px; margin-top: 4px; }
+
+
+.dashboard-wrapper{margin:auto}
+.dashboard-wrapper .greeting{position:relative;background:#06452e;border-radius:22px;padding:22px;margin-bottom:22px;box-shadow:var(--cc-shadow);overflow-wrap:anywhere}
+.dashboard-wrapper .greeting h2{font-size:24px;letter-spacing:-.04em;color:white}
+.dashboard-wrapper .greeting p{color:#e0f0e5;font-size:14px;margin-top:6px}
+.dashboard-wrapper .greeting .publish-state{display:inline-block;background:#fff1ce;color:#634108;padding:5px 12px;font-size:12px;font-weight:700;border-radius:18px;margin-top:14px}
+.actions-section .action-btn{border:1px solid var(--cc-line);box-shadow:var(--cc-shadow);border-radius:18px}
+.actions-section .action-btn ion-icon{padding:10px;border-radius:16px;background:var(--cc-tint);font-size:24px}
+.recent-section{margin-top:24px}
+.recent-section .order-card{margin-inline:0}
+.order-row .order-left{min-width:0;overflow-wrap:anywhere}
+.order-row{flex-wrap:wrap}
+

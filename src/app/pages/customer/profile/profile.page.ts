@@ -1,10 +1,11 @@
+import { PilotNav } from '../../../pilot-ui';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonContent, NavController } from '@ionic/angular/standalone';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
-  selector:'app-profile', standalone:true, imports:[FormsModule,IonContent],
+  selector:'app-profile', standalone:true, imports: [PilotNav, FormsModule,IonContent],
   templateUrl:'./profile.page.html', styleUrls:['../../account.scss']
 })
 export class ProfilePage {
@@ -17,7 +18,7 @@ export class ProfilePage {
     try {
       await this.service.saveName(this.name);
       this.message = 'Name saved';
-    } catch { this.message = 'Unable to save your name'; }
+    } catch { this.message = 'Could not save your name. Check your connection and try again.'; }
   }
   async remove() {
     if (!confirm('Submit a deletion request for manual review?')) return;

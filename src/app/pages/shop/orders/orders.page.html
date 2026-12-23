@@ -25,21 +25,20 @@
   </ion-refresher>
 
   <!-- Loading -->
-  <div class="center-state" *ngIf="loading">
-    <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Loading orders…</p>
-  </div>
+  @if (loading) { <bb-loading label="orders" /> }
+  @else if(loadFailed){ <bb-retry label="orders" (retry)="loadOrders(currentShopId)" /> }
 
   <!-- Empty -->
-  <div class="center-state" *ngIf="!loading && filteredOrders.length === 0">
+  <div class="center-state" *ngIf="!loadFailed && !loading && filteredOrders.length === 0">
     <ion-icon name="receipt-outline" class="empty-icon"></ion-icon>
     <h3>No orders here</h3>
-    <p *ngIf="activeFilter !== 'all'">No {{ activeFilter }} orders right now</p>
-    <p *ngIf="activeFilter === 'all'">Customers haven't placed orders yet</p>
+    <p *ngIf="activeFilter !== 'all'">No orders match this filter.</p>
+    <p *ngIf="activeFilter === 'all'">New orders and quote requests will appear here.</p>
+    @if(activeFilter!=='all'){<ion-button fill="outline" (click)="setFilter('all')">Show all orders</ion-button>}
   </div>
 
   <!-- Orders -->
-  <div class="orders-list" *ngIf="!loading && filteredOrders.length > 0">
+  <div class="orders-list" *ngIf="!loadFailed && !loading && filteredOrders.length > 0">
 
     <ion-card *ngFor="let order of filteredOrders; trackBy: byId" class="order-card">
       <ion-card-content>
@@ -130,3 +129,4 @@
 
   <div style="height: 60px;"></div>
 </ion-content>
+<bb-nav [owner]="true" active="Orders" />

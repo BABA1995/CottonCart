@@ -2,12 +2,12 @@
 <button class="link" (click)="nav.navigateRoot('/shop/dashboard')">← Dashboard</button>
 <h1>Shop profile</h1>
 @if (uid) {
-  @if (active) {
+  @if (active && !service.online) {
     <p>Published · Local demo link</p>
     <a [href]="link">{{link}}</a>
     <img [src]="qr" alt="QR code for this shop">
-    <a [href]="qr" download="cottoncart.gif">Download QR code</a>
-  } @else { <p>Private · Awaiting review</p> }
+    <a [href]="qr" download="bababedding.gif">Download QR code</a>
+  } @else if(active){<p>Published · Online demo</p>} @else { <p>Private · Awaiting review</p> }
   <form #details="ngForm" (ngSubmit)="save()">
     <label>Shop name<input name="name" [(ngModel)]="form.name" required></label>
     <label>Mobile number<input name="phone" [(ngModel)]="form.phone" pattern="[0-9]{10}" required></label>
@@ -30,3 +30,4 @@
   <button class="link" (click)="requestDeletion()">Request account deletion</button>
 }
 </main></ion-content>
+<bb-nav [owner]="true" active="Shop" />

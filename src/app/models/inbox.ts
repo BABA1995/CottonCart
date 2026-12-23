@@ -62,5 +62,5 @@ export function whatsappDraft(phone:string, orderId:string, reference:string) {
   const number = phone.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
   if (!/^[6-9]\d{9}$/.test(number)) throw Error('Invalid shop phone');
   return 'https://wa.me/91' + number + '?text=' +
-    encodeURIComponent('Hello, I have a question about CottonCart order #' + orderId.slice(-6).toUpperCase() + ' · ' + reference);
+    encodeURIComponent('Hello, I have a question about BabaBedding order #' + orderId.slice(-6).toUpperCase() + ' · ' + reference);
 }

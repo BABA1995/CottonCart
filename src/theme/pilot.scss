@@ -1,0 +1,59 @@
+@font-face {
+  font-family:'Plus Jakarta Sans';
+  src:url('/assets/fonts/jakarta.woff2') format('woff2');
+  font-style:normal; font-weight:200 800; font-display:swap;
+}
+:root {
+  --cc-ink:#182b23; --cc-muted:#53675c; --cc-surface:#fff; --cc-layer:#faf8f2;
+  --cc-accent:#06452e; --cc-tint:#e3f2e9; --cc-line:#dce5dd; --cc-warn:#a63319;
+  --cc-gold:#ffbe43; --cc-warm:#fff1ce; --cc-warm-ink:#694008;
+  --ion-background-color:var(--cc-layer); --ion-text-color:var(--cc-ink);
+  --ion-color-primary:#06452e; --ion-color-primary-rgb:6,69,46;
+  --ion-color-primary-shade:#043522; --ion-color-primary-tint:#216044;
+  --ion-color-dark:var(--cc-ink); --ion-color-medium:var(--cc-muted);
+  --ion-font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+html.ion-palette-dark {
+  --cc-warm:#44361b; --cc-warm-ink:#ffd980;
+  --ion-background-color:var(--cc-layer); --ion-text-color:var(--cc-ink);
+}
+body,button,input,textarea,select{font-family:var(--ion-font-family)}
+body {text-rendering:optimizeLegibility}
+h1,h2,h3,ion-title,.section-title{letter-spacing:-.025em;line-height:1.28}
+p{line-height:1.55}
+ion-toolbar.ion-color-primary {--ion-color-base:#06452e!important;--ion-color-contrast:white!important}
+ion-toolbar ion-title {font-size:18px;font-weight:720}
+ion-toolbar ion-searchbar {--background:var(--cc-surface)!important;--color:var(--cc-ink)!important;--icon-color:var(--cc-muted);--placeholder-color:var(--cc-muted);--placeholder-opacity:1;--border-radius:16px;--box-shadow:none}
+ion-button{font-weight:700;text-transform:none;letter-spacing:normal;--border-radius:14px}
+ion-button[expand=block]{min-height:46px}
+ion-card{color:var(--cc-ink);--background:var(--cc-surface)}
+ion-card.order-card,.item-card,.form-section,.role-card,.auth-card{border:1px solid var(--cc-line);border-radius:18px!important}
+ion-content .center-state{padding:clamp(24px,7vw,56px) 20px;text-align:center}
+ion-content .center-state p {max-width:36ch;margin-inline:auto;line-height:1.6;color:var(--cc-muted)}
+ion-content .center-state .empty-icon{color:var(--cc-accent);background:var(--cc-tint);padding:16px;font-size:36px;border-radius:24px}
+.bb-failure{background:var(--cc-surface);border:1px solid var(--cc-line);margin:16px;padding:20px;border-radius:18px;text-align:center;color:var(--cc-ink)}
+.bb-failure p{margin:6px auto 12px;font-size:14px;color:var(--cc-muted)}
+.bb-failure button{background:var(--cc-accent);color:var(--cc-surface);font-weight:700;padding:12px 20px;border-radius:14px;min-height:44px}
+ion-toast{--border-radius:16px;--max-width:480px;--box-shadow:var(--cc-lift);font-weight:600}
+ion-toast.ion-color-success {--ion-color-base:#075338!important;--ion-color-contrast:white!important}
+ion-toast.ion-color-danger {--ion-color-base:#912e20!important;--ion-color-contrast:white!important}
+ion-toast::part(container){line-height:1.45}
+[role=alert]{overflow-wrap:anywhere}
+ion-content main {padding-top:max(env(safe-area-inset-top),16px)}
+ion-content :is(.dashboard-wrapper,.orders-list,.items-list,.setup-wrapper,.recent-section,.actions-section,.form-wrapper){max-width:760px;margin-inline:auto}
+ion-content :is(.price,.item-price,.stat-num,.order-id,.amount){font-variant-numeric:tabular-nums}
+button:disabled{cursor:default}
+button:focus-visible,summary:focus-visible,[role=button]:focus-visible{outline:3px solid var(--cc-focus);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  button:enabled:active,ion-button:not([disabled]):active,[role=button]:active,.item-card:active {transform:scale(.975);transition:transform 85ms ease-out}
+  .bb-failure,.shops-list,.items-grid,.orders-list,.items-list,.dashboard-wrapper,.otp-wrapper,.role-container,details[open] > :not(summary) {animation:bb-enter 190ms ease-out}
+  @keyframes bb-enter{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(min-width:800px){
+  ion-content::part(scroll){padding-inline:max(0px,calc((100% - 1080px)/2))}
+  ion-toolbar {--padding-start:max(8px,calc((100% - 1080px)/2));--padding-end:max(8px,calc((100% - 1080px)/2))}
+}
+@media(max-width:480px){
+  input:not([type=checkbox],[type=radio]),select,textarea{font-size:16px}
+}
+

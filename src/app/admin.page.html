@@ -1,16 +1,17 @@
 <ion-content>
-  <header><div><strong>CottonCart</strong> <span>Local admin</span></div>
+  <header><div><strong>BabaBedding</strong> <span>Test admin</span></div>
     <app-theme-toggle />
     @if(signed){<button (click)="logout()">Sign out</button>}@else{<a href="/role-select">Back to app</a>}
   </header>
   @if(!signed){
     <main class="login">
       <small>REVIEWER ACCESS</small><h1>Admin sign-in</h1>
-      <p>Local test data only. Your shop or customer session stays separate.</p>
+      <p>Test data only. Your shop or customer session stays separate.</p>
+      <div id="admin-test-verify"></div>
       @if(!challenge){
         <button [disabled]="busy" (click)="request()">Request admin code</button>
       }@else{
-        <p>Run <b>CottonCart-Admin-Code.cmd</b> in the outputs folder on this computer. Enter the six digits shown there.</p>
+        @if(online){<p>Use the private test admin code for +91 5550101306. No SMS is sent.</p>} @else {<p>Run <b>BabaBedding-Admin-Code.cmd</b> in the outputs folder on this computer. Enter the six digits shown there.</p>}
         <form (ngSubmit)="login()">
           <label>Admin code<input type="password" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" [(ngModel)]="code"></label>
           <button [disabled]="busy||code.length!==6">Open dashboard</button>

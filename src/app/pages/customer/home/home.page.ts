@@ -1,3 +1,7 @@
+import { ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { PilotNav, LoadingCards, RetryCard } from '../../../pilot-ui';
+import { featureVisibility } from '../../../feature-visibility';
 import { CatalogWatch } from '../../../models/catalog-watch';
 import { ThemeToggle } from '../../../appearance';
 import { InviteEntry } from '../../../marketing-panel';
@@ -38,7 +42,7 @@ import { ShopModel } from '../../../models/shop.model';
   templateUrl: './home.page.html',
   styleUrls: ['./home.page.scss'],
   standalone: true,
-  imports:[ThemeToggle,InviteEntry,InboxLink,
+  imports: [PilotNav, LoadingCards, RetryCard, ThemeToggle,InviteEntry,InboxLink,
     IonContent, IonHeader, IonToolbar, IonButtons, IonButton,
     IonIcon, IonSpinner, IonSearchbar,
     IonRefresher, IonRefresherContent,
@@ -49,11 +53,13 @@ import { ShopModel } from '../../../models/shop.model';
   ],
 })
 export class HomePage implements OnInit, OnDestroy {
+  loadFailed=false;
+  readonly features = featureVisibility;
 
   get campaigns(){return this.authService.local || this.authService.online;}
   areas:string[]=[];
   browseArea(area:string){
-    this.resetFilters();
+    this.resetFilters(false);
     this.searchQuery=area;
     this.applyFilter();
   }
@@ -111,21 +117,34 @@ export class HomePage implements OnInit, OnDestroy {
     this.scope = scope;
     this.savedProducts = JSON.parse(localStorage.getItem('products:'+scope) || '[]');
     this.saved = JSON.parse(localStorage.getItem('saved:'+scope) || '[]');
-    this.recent = JSON.parse(localStorage.getItem('recent:'+scope) || '[]');
+    this.recent = this.features.viewingHistory ? JSON.parse(localStorage.getItem('recent:'+scope) || '[]') : [];
     this.applyFilter();
   }
 
   toggleSaved(event:Event,id:string) {
     event.stopPropagation();
+    const previous=this.saved;
     this.saved = this.saved.includes(id) ? this.saved.filter(x=>x!==id) : [id,...this.saved];
-    localStorage.setItem('saved:'+this.scope,JSON.stringify(this.saved));
+    try {
+      localStorage.setItem('saved:'+this.scope,JSON.stringify(this.saved));
+    } catch {
+      this.saved=previous;
+      void this.showToast('Could not update saved shops. Check device storage.');
+      return;
+    }
     this.applyFilter();
+    void this.showToast(this.saved.includes(id)?'Shop saved':'Removed from saved shops','success');
   }
   goToEnquiries() { this.navCtrl.navigateForward('/customer/enquiries'); }
-  resetFilters() {
+  get hasFilters() {
+    return !!(this.type || this.budget != null || this.shelf || this.stock ||
+      this.selectedCategory !== 'all' || (this.userLat !== null && this.radius !== 50));
+  }
+
+  resetFilters(refresh=true) {
     this.searchQuery=''; this.selectedCategory='all'; this.type=''; this.budget=null;
     this.shelf=''; this.stock=false; this.radius=50;
-    this.applyFilter();
+    if(refresh)this.applyFilter();
   }
   clearLocation() {
     this.userLat=this.userLng=null;
@@ -141,6 +160,7 @@ export class HomePage implements OnInit, OnDestroy {
   followUps = 0;
 
   constructor(
+    private homeRoute: ActivatedRoute,
     private authService: AuthService,
     private leads: LeadService,
     private orders: OrderService,
@@ -158,6 +178,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    if(this.homeRoute.snapshot.queryParamMap.has('saved')) this.shelf='saved';
     this.loadShops();
   }
 
@@ -240,7 +261,16 @@ export class HomePage implements OnInit, OnDestroy {
 
   // ─── Shops ────────────────────────────────────────────────────────────────
 
+  @ViewChild(IonContent) content?:IonContent;
+  chooseShelf(saved:boolean){
+    void this.content?.scrollToTop(0);
+    this.resetFilters(false);
+    this.shelf=saved?(this.saved.length||!this.savedProducts.length?'saved':'products'):'';
+    this.applyFilter();
+  }
+
   loadShops() {
+    this.loadFailed=false;
     this.loadingShops = true;
     this.shopsSub?.unsubscribe();
 
@@ -262,7 +292,7 @@ export class HomePage implements OnInit, OnDestroy {
           },
       error: () => {
         this.loadingShops = false;
-        this.showToast('Could not load shops. Check your connection.', 'warning');
+        this.loadFailed=true;
       }
     });
   }
@@ -411,20 +441,26 @@ export class HomePage implements OnInit, OnDestroy {
 
   // ─── Navigation ───────────────────────────────────────────────────────────
 
+  shopSignIn() {
+    localStorage.setItem('selectedRole','shop');
+    this.navCtrl.navigateRoot('/login');
+  }
   signIn() {
     localStorage.setItem('selectedRole','customer');
     this.navCtrl.navigateRoot('/login');
   }
   goToShop(shop:ShopModel, item?:ShopItem, event?:Event) {
     event?.stopPropagation();
-    this.recent=[shop.id!,...this.recent.filter(id=>id!==shop.id)].slice(0,20);
-    localStorage.setItem('recent:'+this.scope,JSON.stringify(this.recent));
+    if (this.features.viewingHistory) {
+      this.recent=[shop.id!,...this.recent.filter(id=>id!==shop.id)].slice(0,20);
+      localStorage.setItem('recent:'+this.scope,JSON.stringify(this.recent));
+    }
     const path=item ? '/customer/item-detail/'+shop.id+'/'+item.id : '/customer/shop/'+shop.id;
     const source = this.searchQuery || this.type ? 'search' : this.shelf || this.viewMode;
     this.navCtrl.navigateForward(path+'?utm_source='+source);
   }
-  goToOrders()              { this.navCtrl.navigateForward('/customer/my-orders'); }
-  goToProfile()             { this.navCtrl.navigateForward('/customer/profile'); }
+
+
 
   async logout() {
     await this.authService.logout();
@@ -455,7 +491,7 @@ export class HomePage implements OnInit, OnDestroy {
   }
 
   async showToast(message: string, color = 'danger') {
-    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'bottom', color });
+    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'top', color });
     t.present();
   }
 }

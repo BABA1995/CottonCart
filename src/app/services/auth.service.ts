@@ -25,9 +25,16 @@ export class AuthService {
   readonly local = !environment.production && environment.firebase.projectId === 'demo-cottoncart';
   readonly online = !environment.production && environment.firebase.projectId === 'cottoncart-dev';
   readonly prefix = '+91';
-  private readonly shopPhone = '8976543210';
-  private readonly customerPhone = '9876543210';
-  get testPhone() { return localStorage.getItem('selectedRole') === 'shop' ? this.shopPhone : this.customerPhone; }
+  readonly owners=[
+    {name:'Fern Cotton · Jayanagar',phone:'5550101301'},
+    {name:'Indigo Sleep · Whitefield',phone:'5550101302'},
+    {name:'Terra Loom · Rajajinagar',phone:'5550101303'},
+    {name:'Lotus Bedding · Indiranagar',phone:'5550101304'},
+    {name:'Previous test shop',phone:'8976543210'}
+  ];
+  readonly buyers=[{name:'Anu · Demo customer',phone:'5550101305'},{name:'Previous test customer',phone:'9876543210'}];
+  get options(){return localStorage.getItem('selectedRole')==='shop'?this.owners:this.buyers;}
+  get testPhone(){return this.options[0].phone;}
   private pending?: ConfirmationResult;
   private retryAt = 0;
   get cooldown() { return Math.max(0, Math.ceil((this.retryAt - Date.now()) / 1000)); }
@@ -35,7 +42,7 @@ export class AuthService {
   private attempts = 0;
 
   async requestCode(value: string) {
-    if ((this.local && value==='0000000707') || (!this.local && !(this.online && value === this.testPhone)) || !/^\d{10}$/.test(value) || Date.now() < this.retryAt) throw Error('Invalid number or cooldown');
+    if ((this.local && value==='0000000707') || (!this.local && !(this.online && this.options.some(a=>a.phone===value))) || !/^\d{10}$/.test(value) || Date.now() < this.retryAt) throw Error('Invalid number or cooldown');
     this.pending = undefined;
     if (this.online) {
       const verifier = new RecaptchaVerifier(this.auth, 'test-recaptcha', { size:'invisible' });
@@ -67,7 +74,7 @@ export class AuthService {
     if (!current) return null;
     const token = await current.getIdTokenResult();
     if (token.signInProvider === 'phone' && current.phoneNumber &&
-        (!this.online || [this.prefix + this.shopPhone, this.prefix + this.customerPhone].includes(current.phoneNumber))) return current;
+        (!this.online || [...this.owners,...this.buyers].some(a=>this.prefix+a.phone===current.phoneNumber))) return current;
     await signOut(this.auth);
     return null;
   }
@@ -76,7 +83,7 @@ export class AuthService {
     const account = await this.verifiedUser();
     if (!account?.phoneNumber || !name.trim()) throw Error('Verification required');
     const profile: UserModel = {
-      uid: account.uid, role: this.online ? (account.phoneNumber === this.prefix + this.shopPhone ? 'shop' : 'customer') : role, name: name.trim(), email: '',
+      uid: account.uid, role: this.online ? (this.owners.some(a=>account.phoneNumber === this.prefix + a.phone) ? 'shop' : 'customer') : role, name: name.trim(), email: '',
       phone: account.phoneNumber.slice(-10), createdAt: new Date()
     };
     await setDoc(doc(this.firestore, 'users', account.uid), profile);

@@ -9,12 +9,11 @@
 <ion-content>
 
   <!-- Loading -->
-  <div class="center-state" *ngIf="loading">
-    <ion-spinner name="crescent" color="primary"></ion-spinner>
-    <p>Loading item…</p>
-  </div>
+  @if(loading){<bb-loading label="product" />}
+  @else if(loadFailed){<bb-retry label="this product" (retry)="load()" />}
+  @else if(!item){<div class="center-state"><h2>Product unavailable</h2><p>Go back to the shop to see other products.</p></div>}
 
-  <ng-container *ngIf="!loading && item">
+  <ng-container *ngIf="!loadFailed && !loading && item">
 
     <!-- ── Photo Carousel ──────────────────────────────────────────────── -->
     <div class="photo-section">
@@ -151,7 +150,7 @@
 </ion-content>
 
 <!-- ── CTA Bar ────────────────────────────────────────────────────────────── -->
-<div class="cta-bar" *ngIf="!loading && item && item.stockCount > 0">
+<div class="cta-bar" *ngIf="!loadFailed && !loading && item && item.stockCount > 0">
   <button class="cta-call" (click)="callShop()">
     <ion-icon name="call-outline"></ion-icon>
   </button>
@@ -161,6 +160,6 @@
   </button>
 </div>
 
-<div class="cta-bar out-of-stock" *ngIf="!loading && item && item.stockCount === 0">
+<div class="cta-bar out-of-stock" *ngIf="!loadFailed && !loading && item && item.stockCount === 0">
   <span>This item is currently out of stock</span>
 </div>

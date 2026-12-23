@@ -1,5 +1,15 @@
-<section aria-label="Custom mattress quotation">
+<section class="quote-sheet" aria-label="Custom mattress quotation" [attr.aria-busy]="busy">
   <header>Custom mattress <small>Test only</small></header>
+  @if(stage>=0){
+    <ol class="steps" aria-label="Order progress">
+      @for(phase of phases; track phase; let i=$index){
+        <li [class.done]="stage>i" [attr.aria-current]="stage===i?'step':null">
+          <span aria-hidden="true">{{stage>i?'✓':i+1}}</span>{{phase}}
+        </li>
+      }
+    </ol>
+    @if(expired){<p class="notice">This quote has expired. A new quote is needed.</p>}
+  }
   @if(order.status==='revision'){
     <p><strong>Requested changes</strong></p><p class="terms">{{order.changeNote}}</p>
     <p>Previous quote · {{money(order.quotePaise!)}} · {{order.deliveryDays}} days</p>
@@ -30,10 +40,10 @@
     }
   }
   @if ((order.status !== 'revision' || seller) && total && (order.quotePaise || order.status !== 'cancelled')) {
-    <dl>
+    <dl aria-label="Payment breakdown">
       <div><dt>Total · {{order.quantity}} {{order.quantity === 1 ? 'item' : 'items'}}</dt><dd>{{money(total)}}</dd></div>
-      <div class="highlight"><dt>30% advance</dt><dd>{{money(deposit)}}</dd></div>
-      <div><dt>70% balance</dt><dd>{{money(balance)}}</dd></div>
+      <div [class.highlight]="stage===1"><dt>Advance · 30%</dt><dd>{{money(deposit)}}</dd></div>
+      <div [class.highlight]="stage===3"><dt>Balance · 70%</dt><dd>{{money(balance)}}</dd></div>
     </dl>
     @if (order.deliveryDays && !drafting) {
       @if(order.status==="quoted"){<p><strong>{{expired?"Expired":"Valid until"}}</strong> · {{expiry}} IST · v{{version}}</p>}
@@ -167,6 +177,7 @@
     <button (click)="download(false)">Download order summary</button>
   </div>
   @if (busy) { <p role="status">Saving…</p> }
+  @if(busy){<p role="status">Saving your changes…</p>}
   @if (error) { <p role="alert">{{error}}</p> }
   <app-order-help [orderId]="order.id!" />
 </section>

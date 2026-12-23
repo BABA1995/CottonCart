@@ -196,10 +196,10 @@ export class ItemFormPage implements OnInit {
 
       if (this.isEditMode) {
         await this.itemService.updateItem(this.shopId, this.editItemId, payload);
-        this.showToast('Item updated ✅', 'success');
+        this.showToast('Product updated', 'success');
       } else {
         await this.itemService.addItem(this.shopId, payload);
-        this.showToast('Item added ✅', 'success');
+        this.showToast('Product added', 'success');
       }
 
       this.navCtrl.navigateBack('/shop/catalog');
@@ -212,7 +212,7 @@ export class ItemFormPage implements OnInit {
   }
 
   async showToast(message: string, color = 'danger') {
-    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'bottom', color });
+    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'top', color });
     t.present();
   }
 }

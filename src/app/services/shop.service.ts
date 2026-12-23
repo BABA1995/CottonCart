@@ -1,7 +1,6 @@
 import { ReviewService } from './review.service';
 import { Review, reputation } from '../models/review';
 import { combineLatest } from 'rxjs';
-import { environment } from '../../environments/environment';
 import { Auth } from '@angular/fire/auth';
 import { Injectable, inject } from '@angular/core';
 import {

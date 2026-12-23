@@ -1,3 +1,5 @@
+import { PilotNav, LoadingCards, RetryCard } from '../../../pilot-ui';
+import { featureVisibility } from '../../../feature-visibility';
 import { ThemeToggle } from '../../../appearance';
 import { MarketingPanel } from '../../../marketing-panel';
 import { AsyncPipe } from '@angular/common';
@@ -40,7 +42,7 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
   standalone: true,
-  imports:[ThemeToggle,MarketingPanel,InboxLink, PerformancePanel, AsyncPipe,
+  imports: [PilotNav, LoadingCards, RetryCard, ThemeToggle,MarketingPanel,InboxLink, PerformancePanel, AsyncPipe,
     IonContent, IonHeader, IonToolbar, IonTitle, IonButtons,
     IonButton, IonIcon, IonSpinner, IonCard, IonCardContent,
     IonInput,
@@ -48,13 +50,15 @@ import { OrderModel, ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '../../../m
   ],
 })
 export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
+  loadFailed=false;
+  readonly features = featureVisibility;
   readonly labelFor = orderLabel;
 
   // ─── State ────────────────────────────────────────────────────────────────
   myShop:      ShopModel | null = null;
   private leadData=inject(LeadService);
   private reviewData=inject(ReviewService);
-  readonly localAnalytics=this.reviewData.local;
+  readonly localAnalytics=this.features.shopPerformance && this.reviewData.local;
   performanceOpen=false;
   allOrders:OrderModel[]=[];
   totals=orderTotals([]);
@@ -174,13 +178,14 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
   // ─── Load Shop ────────────────────────────────────────────────────────────
 
   loadShop(uid: string) {
+    this.shopSub?.unsubscribe();this.loadingShop=true;this.loadFailed=false;
     this.shopSub = this.shopService.getMyShop(uid).subscribe({
       next: shop => {
         this.myShop     = shop?.uid ? shop : null;
         this.loadingShop = false;
         if (shop?.uid) this.loadRecentOrders(shop.uid);
       },
-      error: () => { this.loadingShop = false; }
+      error: () => { this.loadFailed=true; this.loadingShop = false; }
     });
   }
 
@@ -223,7 +228,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
     this.photoUploading = true;
     try {
       this.form.imageUrl = await this.cloudinary.uploadImage(file);
-      this.showToast('Photo uploaded ✅', 'success');
+      this.showToast('Photo uploaded', 'success');
     } catch (e: any) {
       console.error(e);
       this.showToast('Upload failed. Check your internet and try again.', 'danger');
@@ -296,7 +301,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
         this.locationMarker.setLatLng([lat, lng]);
         this.locationMarker.openPopup();
       }
-      this.showToast('Location detected — drag the pin to fine-tune ✅', 'success');
+      this.showToast('Location detected — drag the pin to fine-tune', 'success');
     }, () => {
       this.showToast('Could not detect GPS. Drag the pin on the map manually.', 'warning');
     });
@@ -358,7 +363,7 @@ export class DashboardPage implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   async showToast(message: string, color = 'danger') {
-    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'bottom', color });
+    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'top', color });
     t.present();
   }
 }

@@ -4,37 +4,36 @@
 
     <!-- Header -->
     <div class="role-header">
-      <ion-icon name="bed-outline" class="header-icon"></ion-icon>
-      <h1 class="header-title">Welcome to <span>CottonCart</span></h1>
-      <p class="header-sub">Tell us who you are to get started</p>
+      <h1><img src="assets/bababedding-logo.png" alt="BabaBedding. Local shops. Better sleep."></h1>
     </div>
 
-    <!-- Role Cards -->
+    <button type="button" class="browse" (click)="navCtrl.navigateForward('/customer')">Browse mattress shops</button>
+    <p class="guest-note">No sign-in needed to browse.</p>
     <div class="role-cards">
 
       <!-- Customer Card -->
-      <ion-card class="role-card" (click)="selectRole('customer')">
+      <ion-card [button]="true" class="role-card" (click)="selectRole('customer')">
         <ion-card-content class="card-inner">
           <div class="card-icon-wrapper customer">
             <ion-icon name="person-outline"></ion-icon>
           </div>
           <div class="card-content">
-            <h2>I'm a Customer</h2>
-            <p>Browse nearby shops & order custom mattresses</p>
+            <h2>Customer sign-in</h2>
+            <p>Request a quote or track an order</p>
           </div>
           <ion-icon name="chevron-forward-outline" class="arrow-icon"></ion-icon>
         </ion-card-content>
       </ion-card>
 
       <!-- Shop Owner Card -->
-      <ion-card class="role-card" (click)="selectRole('shop')">
+      <ion-card [button]="true" class="role-card" (click)="selectRole('shop')">
         <ion-card-content class="card-inner">
           <div class="card-icon-wrapper shop">
             <ion-icon name="storefront-outline"></ion-icon>
           </div>
           <div class="card-content">
-            <h2>I'm a Shop Owner</h2>
-            <p>Manage your shop, catalog & receive orders</p>
+            <h2>Shop owner sign-in</h2>
+            <p>Manage orders and products</p>
           </div>
           <ion-icon name="chevron-forward-outline" class="arrow-icon"></ion-icon>
         </ion-card-content>
@@ -43,8 +42,7 @@
     </div>
 
     <!-- Footer note -->
-    <button class="guest-link" (click)="navCtrl.navigateForward('/customer')">Browse shops as a guest →</button>
 
-    @if(local){<a href="/admin" class="footer-note">Local admin sign-in</a>}
+    @if(local){<button class="guest-link" (click)="navCtrl.navigateForward('/admin')">Test admin sign-in</button>}
   </div>
 </ion-content>

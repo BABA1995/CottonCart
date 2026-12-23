@@ -67,7 +67,7 @@ export class LoginPage implements OnDestroy {
       const profile = await this.auth.verifyCode(this.code);
       await this.nav.navigateRoot(profile ? this.auth.destination(profile.role) : '/signup');
     } catch (e: any) {
-      this.error = e.code === 'paused' ? 'Account paused. Contact CottonCart for review.' : e.code === 'permission-denied' ? 'Firestore access denied. Check the test rules.' : 'Code incorrect or expired. Try again or request a new OTP.';
+      this.error = e.code === 'paused' ? 'Account paused. Contact BabaBedding for review.' : e.code === 'permission-denied' ? 'Firestore access denied. Check the test rules.' : 'Code incorrect or expired. Try again or request a new OTP.';
       this.code = '';
       this.autoFilled = false;
     } finally { this.busy = false; }
